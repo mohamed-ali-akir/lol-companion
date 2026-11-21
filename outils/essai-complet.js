@@ -418,6 +418,17 @@ require(path.join(PROJET, "main.js"));
       for (const mot of ["Partie du 13/06/2026", "6:28, duel perdu"]) {
         if (!(await texteDuPanneau("coach")).includes(mot)) problemes.push(`onglet coach : « ${mot} » absent du rapport`);
       }
+      // Autre compte affiché pendant que l'onglet est ouvert : l'onglet se vide et suit ce compte (jamais le
+      // diagnostic d'un compte sous le nom d'un autre), puis revient quand le premier compte revient.
+      const compteEssai = await page(`({ nom: identite.nom, tag: identite.tag })`);
+      await page(`identite = { nom: "Autre", tag: "EUW" }; mettreAJour(); true`);
+      await attendre(1000);
+      const autreCompte = await texteDuPanneau("coach");
+      if (autreCompte.includes("Farm par minute") || autreCompte.includes("Partie du 13/06/2026")) problemes.push("onglet coach : le bilan du compte précédent reste affiché après un changement de compte");
+      if (!autreCompte.includes("Clique sur « Synchroniser mes parties »")) problemes.push("onglet coach : autre compte, mais pas d'invitation à le synchroniser");
+      await page(`identite = ${JSON.stringify(compteEssai)}; mettreAJour(); true`);
+      await attendre(1200);
+      if (!(await texteDuPanneau("coach")).includes("Tes 2 priorités")) problemes.push("onglet coach : le bilan ne revient pas quand le premier compte revient");
       // Chaque demande porte le jeton, et aucune ne suit de redirection.
       if (appelsCoach.length < 7 || appelsCoach.some((a) => a.jeton !== `Bearer ${JETON_COACH}` || a.redirection !== "error")) {
         problemes.push(`onglet coach : demandes inattendues (${JSON.stringify(appelsCoach.map((a) => `${a.methode} ${a.chemin}`))})`);

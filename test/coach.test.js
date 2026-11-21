@@ -128,7 +128,6 @@ test("bilan : réponse abîmée ou piégée du coach -> valeurs neutres, jamais 
   const { coach } = nouveauCoach({
     ...ROUTES_BILAN,
     [`GET /players/${PUUID}/diagnostic`]: { text: 42, diagnostic: { n_games: "beaucoup", priorities: [null, "x", { label: "x".repeat(5000), percentile: "NaN", __proto__: { piege: 1 } }], strengths: "non" } },
-    [`GET /players/${PUUID}/goals`]: { pas: "une liste" },
   });
   const bilan = await coach.bilan(MOI);
   assert.strictEqual(bilan.diagnostic.texte, "");
@@ -138,7 +137,6 @@ test("bilan : réponse abîmée ou piégée du coach -> valeurs neutres, jamais 
   assert.strictEqual(bilan.diagnostic.priorites[0].rang, null);
   assert.deepStrictEqual(Object.keys(bilan.diagnostic.priorites[0]).sort(), ["conseil", "exercice", "nom", "rang", "repere", "statistique", "theme", "valeur"]);
   assert.deepStrictEqual(bilan.diagnostic.pointsForts, []);
-  assert.deepStrictEqual(bilan.objectifs, []);
 });
 
 test("bilan : pas assez de parties -> message du coach, le reste s'affiche quand même", async () => {
@@ -225,4 +223,86 @@ test("objectifs : création et abandon, demandes vérifiées avant d'être envoy
   assert.strictEqual(appels.length, 2);
   const refuse = nouveauCoach({ [`POST /players/${PUUID}/goals`]: { status: 400, corps: { detail: "Un objectif est déjà en cours sur « Farm par minute »." } } });
   await assert.rejects(refuse.coach.creerObjectif({ compte: MOI, statistique: "cs_per_min" }), /déjà en cours/);
+});
+
+test("bilan : une panne d'une partie de l'onglet est dite, pas transformée en liste vide", async () => {
+  const joueur = `/players/${PUUID}`;
+  const pannes = [
+    [{ [`GET ${joueur}/goals`]: { status: 500, brut: "Internal Server Error" } }, /code 500/],
+    [{ [`GET ${joueur}/goals`]: { pas: "une liste" } }, /Réponse illisible/],
+    [{ [`GET ${joueur}/matches`]: Object.assign(new Error("délai"), { name: "TimeoutError" }) }, /trop de temps/],
+    [{ [`GET ${joueur}/goals/proposals`]: { status: 200, brut: "null" } }, /Réponse illisible/],
+    [{ [`GET ${joueur}/diagnostic`]: { status: 500, corps: { erreur: "sans explication" } } }, /code 500/],
+  ];
+  for (const [routes, message] of pannes) {
+    const { coach } = nouveauCoach({ ...ROUTES_BILAN, ...routes });
+    await assert.rejects(coach.bilan(MOI), (erreur) => erreur instanceof ErreurCoach && message.test(erreur.message), String(message));
+  }
+  // Un refus que le coach explique, lui, laisse le reste s'afficher (ici : pas de proposition possible).
+  const refus = nouveauCoach({ ...ROUTES_BILAN, [`GET ${joueur}/goals/proposals`]: { status: 409, corps: { detail: "Seulement 2 parties à ce rôle." } } });
+  const bilan = await refus.coach.bilan(MOI);
+  assert.deepStrictEqual(bilan.propositions, []);
+  assert.strictEqual(bilan.objectifs.length, 1);
+});
+
+test("réponses inattendues : jamais d'erreur technique, le code de la réponse passe avant son contenu", async () => {
+  // « null » est du JSON valide : il ne doit pas devenir « Cannot read properties of null ».
+  for (const [route, appel] of [
+    ["GET /status", (c) => c.bilan(MOI)],
+    ["POST /players/sync", (c) => c.synchroniser(MOI)],
+    [`GET /players/${PUUID}/report`, (c) => c.rapport({ compte: MOI })],
+    [`POST /players/${PUUID}/goals`, (c) => c.creerObjectif({ compte: MOI, statistique: "cs_per_min" })],
+  ]) {
+    const { coach } = nouveauCoach({ [route]: { status: 200, brut: "null" } });
+    await assert.rejects(appel(coach), (erreur) => erreur instanceof ErreurCoach && /Réponse illisible/.test(erreur.message), route);
+  }
+  // Refus du jeton ou panne du serveur en texte brut (pas en JSON) : le bon message quand même.
+  const refuse = nouveauCoach({ "GET /status": { status: 401, brut: "Unauthorized" } });
+  await assert.rejects(refuse.coach.bilan(MOI), (erreur) => erreur.probleme === "jeton" && /refuse ce jeton/.test(erreur.message));
+  const panne = nouveauCoach({ "GET /status": { status: 500, brut: "Internal Server Error" } });
+  await assert.rejects(panne.coach.bilan(MOI), /Le coach a répondu une erreur \(code 500\)/);
+  // Refus expliqué : le message du coach, marqué « refus ».
+  const explique = nouveauCoach({ "GET /status": { status: 503, corps: { detail: "Modèles absents : lance lolcoach-entrainer." } } });
+  await assert.rejects(explique.coach.bilan(MOI), (erreur) => erreur.probleme === "refus" && erreur.message === "Modèles absents : lance lolcoach-entrainer.");
+});
+
+test("objectifs finis : les derniers atteints ou manqués restent affichés, pas les abandonnés", async () => {
+  const objectif = (id, status) => ({ id, label: `Objectif ${id}`, baseline_text: "1", target_text: "2", window_games: 10, games_played: 10, current_text: "2", status, on_track: true });
+  const { coach, appels } = nouveauCoach({
+    ...ROUTES_BILAN,
+    [`GET /players/${PUUID}/goals`]: [objectif(1, "atteint"), objectif(2, "manque"), objectif(3, "abandonne"), objectif(4, "atteint"), objectif(5, "atteint"), objectif(6, "actif")],
+  });
+  const bilan = await coach.bilan(MOI);
+  assert.deepStrictEqual(bilan.objectifs.map((o) => [o.id, o.statut]), [[6, "actif"], [2, "manque"], [4, "atteint"], [5, "atteint"]]);
+  assert.ok(appels.some((a) => a.chemin === `/players/${PUUID}/goals?history=true`), "l'historique est demandé au coach");
+});
+
+test("réponse sans fin : la lecture est coupée à la limite, la mémoire ne se remplit pas", async () => {
+  const http = require("http");
+  let envoyes = 0;
+  let coupee = false;
+  const bloc = Buffer.alloc(64 * 1024, "x");
+  // Vrai serveur local qui envoie un flux infini, sans annoncer de taille (comme un programme malveillant sur le port).
+  const serveur = http.createServer((requete, reponse) => {
+    reponse.writeHead(200, { "Content-Type": "application/json" });
+    const envoyer = () => {
+      while (!coupee && reponse.write(bloc)) envoyes += bloc.length;
+      envoyes += bloc.length;
+    };
+    reponse.on("drain", envoyer);
+    reponse.on("close", () => (coupee = true));
+    envoyer();
+  });
+  await new Promise((pret) => serveur.listen(0, "127.0.0.1", pret));
+  try {
+    let reglages = normaliserReglagesCoach({ port: serveur.address().port, jetonChiffre: chiffrer(JETON) });
+    const coach = creerCoach({ reglages: () => reglages, enregistrerReglages: (r) => (reglages = normaliserReglagesCoach(r)), chiffrer, dechiffrer });
+    await assert.rejects(coach.bilan(MOI), /anormalement grosse/);
+    await new Promise((suite) => setTimeout(suite, 200));
+    assert.strictEqual(coupee, true, "la connexion est fermée dès la limite dépassée");
+    assert.ok(envoyes < 20 * TAILLE_MAX, `lecture coupée tôt (${Math.round(envoyes / 1024 / 1024)} Mo envoyés avant la coupure)`);
+  } finally {
+    serveur.closeAllConnections();
+    await new Promise((ferme) => serveur.close(ferme));
+  }
 });

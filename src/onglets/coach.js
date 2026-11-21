@@ -13,6 +13,7 @@
 
 const RELECTURE_COACH_MS = 60 * 1000; // en revenant sur l'onglet moins d'une minute après : pas de nouvelle demande
 let coachLuLe = 0; // heure de la dernière lecture réussie (0 : à relire)
+let coachCompteAffiche = null; // Riot ID du compte dont le bilan est affiché (ou en cours de lecture)
 let coachIaDisponible = false;
 
 /** Une priorité ou un point fort : titre, chiffres en pastilles, puis (priorités) le conseil et l'exercice. */
@@ -127,17 +128,28 @@ function viderCoach() {
   remplirPartiesCoach([]);
 }
 
-/** Lit le bilan auprès du coach et redessine l'onglet. forcer : même si on vient de le lire. */
+/** Riot ID du compte affiché par l'appli ("Nom#TAG"), ou null tant qu'aucun compte n'est connu. */
+const compteCoach = () => (identite ? `${identite.nom}#${identite.tag}` : null);
+
+/**
+ * Lit le bilan auprès du coach et redessine l'onglet. forcer : même si on vient de le lire.
+ * Tout est lié au compte affiché : un autre compte efface l'onglet et relance la lecture, et une réponse arrivée
+ * après un changement de compte est ignorée (jamais le diagnostic d'un compte sous le nom d'un autre).
+ */
 async function chargerCoach({ forcer = false } = {}) {
-  if (!forcer && Date.now() - coachLuLe < RELECTURE_COACH_MS) return;
-  if (!identite) {
-    viderCoach();
+  const demande = compteCoach();
+  if (!forcer && demande === coachCompteAffiche && Date.now() - coachLuLe < RELECTURE_COACH_MS) return;
+  if (demande !== coachCompteAffiche) viderCoach();
+  coachCompteAffiche = demande;
+  if (!demande) {
+    coachLuLe = 0;
     afficherEtat("etatCoach", "Ouvre le client League et connecte-toi : l'appli doit connaître ton compte.", "info");
     return;
   }
   coachLuLe = Date.now();
   afficherEtat("etatCoach", "Chargement…", "info");
   const r = await window.appli.lireBilanCoach(identite);
+  if (demande !== compteCoach()) return; // un autre compte a été affiché entre-temps : sa propre lecture est en route
   if (!r.ok) {
     coachLuLe = 0;
     viderCoach();
@@ -181,11 +193,13 @@ async function lancerSynchroCoach() {
 async function voirRapportCoach() {
   const partie = $("coachPartie").value;
   if (!partie || !identite) return;
+  const demande = compteCoach();
   const bouton = $("formCoachRapport").querySelector("button");
   bouton.disabled = true;
   afficherEtat("etatCoachRapport", "Chargement…", "info");
   try {
     const r = await window.appli.lireRapportCoach({ compte: identite, partie, ia: $("coachIa").checked });
+    if (demande !== compteCoach()) return; // rapport d'un compte qui n'est plus affiché
     if (!r.ok) {
       afficherEtat("etatCoachRapport", r.erreur, "erreur");
       return;
@@ -219,6 +233,10 @@ async function enregistrerReglagesCoach() {
 function brancherCoach() {
   document.addEventListener("onglet", (evenement) => {
     if (evenement.detail === "coach") chargerCoach();
+  });
+  // Compte lu après l'ouverture de l'onglet (Coach rouvert au lancement), ou autre compte connecté : l'onglet suit.
+  surRendu(() => {
+    if (compteCoach() !== coachCompteAffiche && !$("panneau-coach").hidden) chargerCoach();
   });
   window.appli.lireCoach().then(afficherReglagesCoach);
   $("coachSynchroniser").addEventListener("click", lancerSynchroCoach);

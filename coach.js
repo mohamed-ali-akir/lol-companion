@@ -27,6 +27,7 @@ const DELAI_SYNCHRO_MS = 5 * 60 * 1000; // la synchronisation télécharge tes p
 const DELAI_IA_MS = 3 * 60 * 1000; // réécriture par un modèle de langage
 const TAILLE_MAX = 2 * 1024 * 1024; // 2 Mo : bien plus que la plus grosse réponse attendue
 const PARTIES_SYNCHRO = 20;
+const OBJECTIFS_FINIS_MONTRES = 3; // derniers objectifs atteints ou manqués, gardés sous les yeux
 
 const FORMAT_PUUID = /^[A-Za-z0-9_-]{20,100}$/;
 const FORMAT_PARTIE = /^[A-Z0-9]{2,8}_[0-9]{1,20}$/;
@@ -37,7 +38,7 @@ const FORMAT_JETON_CHIFFRE = /^[A-Za-z0-9+/=]{1,4096}$/; // base64
 class ErreurCoach extends Error {
   constructor(message, probleme = null) {
     super(message);
-    this.probleme = probleme; // "arrete", "jeton", "synchro" : la page adapte son message
+    this.probleme = probleme; // "arrete", "jeton", "synchro", "refus" (le coach dit non et explique pourquoi)
   }
 }
 
@@ -61,6 +62,42 @@ function normaliserReglagesCoach(brut) {
 }
 
 // --- Relecture des réponses du coach : on ne garde que les champs attendus, du bon type, de taille bornée ---
+
+const MESSAGE_TROP_GROS = "Réponse anormalement grosse du coach : ignorée.";
+
+/**
+ * Lit le corps d'une réponse sans jamais garder plus de TAILLE_MAX en mémoire : la lecture est coupée dès que la
+ * limite est dépassée. N'importe quel programme peut écouter sur le port du coach ; un flux sans fin ne doit pas
+ * remplir la mémoire de l'appli.
+ */
+async function lireCorps(reponse) {
+  const annonce = Number(reponse.headers && reponse.headers.get ? reponse.headers.get("content-length") : NaN);
+  const flux = reponse.body && typeof reponse.body.getReader === "function" ? reponse.body : null;
+  if (annonce > TAILLE_MAX) {
+    if (flux) await flux.cancel().catch(() => {});
+    throw new ErreurCoach(MESSAGE_TROP_GROS);
+  }
+  if (!flux) {
+    const contenu = await reponse.text(); // réponse sans flux (faux coach des tests)
+    if (contenu.length > TAILLE_MAX) throw new ErreurCoach(MESSAGE_TROP_GROS);
+    return contenu;
+  }
+  const lecteur = flux.getReader();
+  const decodeur = new TextDecoder();
+  let contenu = "";
+  let octets = 0;
+  for (;;) {
+    const { done, value } = await lecteur.read();
+    if (done) break;
+    octets += value.byteLength;
+    if (octets > TAILLE_MAX) {
+      await lecteur.cancel().catch(() => {});
+      throw new ErreurCoach(MESSAGE_TROP_GROS);
+    }
+    contenu += decodeur.decode(value, { stream: true });
+  }
+  return contenu + decodeur.decode();
+}
 
 const texte = (valeur, max = 400) => (typeof valeur === "string" ? valeur.slice(0, max) : "");
 const texteOuNull = (valeur, max = 400) => (typeof valeur === "string" && valeur ? valeur.slice(0, max) : null);
@@ -142,8 +179,12 @@ function creerCoach({ reglages, enregistrerReglages, chiffrer, dechiffrer, appel
     return clair;
   }
 
-  /** Pose une question au coach et renvoie sa réponse (JSON). Erreurs claires (ErreurCoach). */
-  async function demander(chemin, { methode = "GET", corps = null, delaiMs = DELAI_MS } = {}) {
+  /**
+   * Pose une question au coach et renvoie sa réponse (JSON). Erreurs claires (ErreurCoach).
+   * attendu : "objet" ou "liste" ; une réponse d'une autre forme est refusée ici, pour que la suite n'ait jamais à
+   * se méfier (un simple « null » valide en JSON ne doit pas devenir une erreur technique).
+   */
+  async function demander(chemin, { methode = "GET", corps = null, delaiMs = DELAI_MS, attendu = "objet" } = {}) {
     const entetes = { Accept: "application/json", Authorization: `Bearer ${jeton()}` };
     if (corps) entetes["Content-Type"] = "application/json";
     let reponse;
@@ -156,27 +197,29 @@ function creerCoach({ reglages, enregistrerReglages, chiffrer, dechiffrer, appel
         redirect: "error", // jamais de redirection : le jeton ne suit pas vers une autre adresse
         signal: AbortSignal.timeout(delaiMs),
       });
-      const annonce = Number(reponse.headers && reponse.headers.get ? reponse.headers.get("content-length") : NaN);
-      if (annonce > TAILLE_MAX) throw new ErreurCoach("Réponse anormalement grosse du coach : ignorée.");
-      contenu = await reponse.text();
+      contenu = await lireCorps(reponse);
     } catch (erreur) {
       if (erreur instanceof ErreurCoach) throw erreur;
       if (erreur && erreur.name === "TimeoutError") throw new ErreurCoach("Le coach met trop de temps à répondre : réessaie dans un instant.");
       throw new ErreurCoach(MESSAGE_ARRETE, "arrete");
     }
-    if (contenu.length > TAILLE_MAX) throw new ErreurCoach("Réponse anormalement grosse du coach : ignorée.");
-    let json;
+    // Le code de la réponse d'abord : un refus ou une panne n'a pas à être du JSON pour être compris.
+    if (reponse.status === 401) throw new ErreurCoach(MESSAGE_JETON_REFUSE, "jeton");
+    let json = null;
+    let lisible = true;
     try {
       json = JSON.parse(contenu);
     } catch {
-      throw new ErreurCoach("Réponse illisible : est-ce bien LoL Coach IA qui écoute sur ce port ?");
+      lisible = false;
     }
-    if (reponse.status === 401) throw new ErreurCoach(MESSAGE_JETON_REFUSE, "jeton");
     if (!reponse.ok) {
-      // Le coach explique ses refus en français (« detail ») ; sinon, on donne le code.
-      const detail = json && typeof json.detail === "string" ? json.detail.slice(0, 300) : null;
-      throw new ErreurCoach(detail || `Le coach a répondu une erreur (code ${reponse.status}).`);
+      // Le coach explique ses refus en français (« detail ») : « refus » ; sinon c'est une panne, on donne le code.
+      const detail = json && typeof json === "object" && typeof json.detail === "string" ? json.detail.slice(0, 300) : null;
+      if (detail) throw new ErreurCoach(detail, "refus");
+      throw new ErreurCoach(`Le coach a répondu une erreur (code ${reponse.status}).`);
     }
+    const bonneForme = attendu === "liste" ? Array.isArray(json) : Boolean(json) && typeof json === "object" && !Array.isArray(json);
+    if (!lisible || !bonneForme) throw new ErreurCoach("Réponse illisible : est-ce bien LoL Coach IA qui écoute sur ce port ?");
     return json;
   }
 
@@ -257,20 +300,24 @@ function creerCoach({ reglages, enregistrerReglages, chiffrer, dechiffrer, appel
     }
     const [diagnostic, objectifs, propositions, parties] = await Promise.allSettled([
       demander(`${base}/diagnostic`),
-      demander(`${base}/goals`),
-      demander(`${base}/goals/proposals`),
-      demander(`${base}/matches?limit=20`),
+      // Avec l'historique : un objectif qui vient d'être atteint ou manqué reste affiché, au lieu de disparaître.
+      demander(`${base}/goals?history=true`, { attendu: "liste" }),
+      demander(`${base}/goals/proposals`, { attendu: "liste" }),
+      demander(`${base}/matches?limit=20`, { attendu: "liste" }),
     ]);
-    // Une réponse du coach du type « pas assez de parties » n'empêche pas d'afficher le reste ; une vraie panne, si.
+    // Un refus expliqué par le coach (« pas assez de parties ») n'empêche pas d'afficher le reste. Une panne (erreur
+    // sans explication, délai dépassé, réponse illisible), si : mieux vaut le dire que montrer un onglet vide.
     for (const r of [diagnostic, objectifs, propositions, parties]) {
-      if (r.status === "rejected" && (!(r.reason instanceof ErreurCoach) || r.reason.probleme)) throw r.reason;
+      if (r.status === "rejected" && !(r.reason instanceof ErreurCoach && r.reason.probleme === "refus")) throw r.reason;
     }
+    const tousObjectifs = objectifs.status === "fulfilled" ? liste(objectifs.value, 1000).map(lireObjectif) : [];
+    const finis = tousObjectifs.filter((o) => o.statut === "atteint" || o.statut === "manque").slice(-OBJECTIFS_FINIS_MONTRES);
     return {
       etat,
       synchronise: true,
       diagnostic: diagnostic.status === "fulfilled" ? lireDiagnostic(diagnostic.value) : null,
       messageDiagnostic: diagnostic.status === "rejected" ? diagnostic.reason.message : null,
-      objectifs: objectifs.status === "fulfilled" ? liste(objectifs.value, 10).map(lireObjectif) : [],
+      objectifs: [...tousObjectifs.filter((o) => o.statut === "actif"), ...finis],
       propositions: propositions.status === "fulfilled" ? liste(propositions.value, 3).map(lireProposition) : [],
       parties: parties.status === "fulfilled" ? liste(parties.value, 20).map(lirePartie).filter((p) => FORMAT_PARTIE.test(p.id)) : [],
     };
@@ -301,6 +348,7 @@ function creerCoach({ reglages, enregistrerReglages, chiffrer, dechiffrer, appel
     const d = demande && typeof demande === "object" ? demande : {};
     const base = cheminJoueur(d.compte);
     if (!Number.isInteger(d.id) || d.id <= 0) throw new ErreurCoach("Objectif inconnu.");
+    if (d.id > 2147483647) throw new ErreurCoach("Objectif inconnu.");
     await demander(`${base}/goals/${d.id}`, { methode: "DELETE" });
     return { abandonne: true };
   }
