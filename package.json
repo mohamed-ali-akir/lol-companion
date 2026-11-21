@@ -1,6 +1,6 @@
 {
   "name": "lol-level-calculator",
-  "version": "1.5.3",
+  "version": "1.6.0",
   "description": "LoL Companion : appli de bureau qui lit le client League of Legends (sans clé API) pour suivre ton niveau, ta progression et plus encore.",
   "main": "main.js",
   "scripts": {
@@ -76,7 +76,8 @@
       "deadlock-donnees.js",
       "deadlock-ecran.js",
       "deadlock-jeu.js",
-      "deadlock-stats.js"
+      "deadlock-stats.js",
+      "coach.js"
     ],
     "win": {
       "target": "nsis",

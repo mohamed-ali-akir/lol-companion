@@ -41,6 +41,7 @@ avec le vrai client, ce sont celles du jeu). Le build de l'onglet Build vient de
 | **Sélection** | Conseiller de draft (les 5 meilleurs champions pour la draft en cours, avec la raison) et pick/ban automatiques par rôle |
 | **Challenge** | Challenge Arena : faire un top 3 avec tous les champions, dans l'ordre alphabétique. Faits, restants, barre de progression, prochain champion, et pick automatique du prochain champion en Arena |
 | **Build** | Build de ton champion (Lolalytics + OP.GG) : page de runes, set d'objets et sorts créés pour toi, set « Champion Rank 1 », chronos des sorts adverses, consultation du build de n'importe quel champion |
+| **Coach** | Ce que [LoL Coach IA](https://github.com/mohamed-ali-akir/lol-coach-ia) (programme à part, lancé sur ton PC) dit de tes parties classées : diagnostic en 3 priorités au plus, rapport d'une partie minute par minute, objectifs à atteindre |
 | **Paramètres** | Accepter automatiquement les parties, mises à jour, dossier du jeu, relancer l'assistant de démarrage |
 | **Deadlock · Accueil** | Mode Deadlock (quand le jeu est lancé, ou bouton « Deadlock » en haut) : ton compte Steam, ton temps de jeu, tes dernières parties (envoyées automatiquement à deadlock-api.com), avec le détail de chacune (les 12 joueurs, leurs objets) |
 | **Deadlock · En partie** | Ta partie en direct (détectée quand le site la voit, sinon tu cliques sur les héros adverses) et les objets à acheter contre l'équipe adverse, avec la raison |
@@ -67,6 +68,9 @@ avec le vrai client, ce sont celles du jeu). Le build de l'onglet Build vient de
 
 ### Challenge
 ![Onglet Challenge](docs/captures/challenge.png)
+
+### Coach
+![Onglet Coach](docs/captures/coach.png)
 
 ### Augments en jeu (ARAM Mayhem, Arena)
 ![Stats des augments sous chaque carte, en jeu](docs/captures/apercu-augments.png)
@@ -211,6 +215,26 @@ achète, puis on choisit l'objet). L'onglet Build peut aussi afficher le build A
 
 Tes autres pages de runes et sets (Porofessor...) ne sont jamais modifiés. Tu peux aussi **consulter le build** de
 n'importe quel champion, rôle et mode, sans rien appliquer.
+
+### Coach (onglet Coach)
+- **Le principe** (21/11/2026) : l'onglet affiche ce que **LoL Coach IA** calcule sur tes parties classées. C'est un
+  programme à part ([dépôt lol-coach-ia](https://github.com/mohamed-ali-akir/lol-coach-ia)), que tu lances sur ton PC
+  avec `lolcoach-api` : il télécharge tes parties chez Riot avec **sa** clé, les analyse avec ses propres modèles, et
+  répond à l'appli. LoL Companion, lui, n'a toujours aucune clé API.
+- **Ton diagnostic** : au plus **3 priorités**, une par thème (farm, phase de lane, survie, vision, jeu en équipe,
+  combat). Pour chacune : ton chiffre, celui des joueurs de ton rang et de ton rôle, la part d'entre eux que tu
+  dépasses, un conseil pour la partie et un exercice. Tes points forts sont listés en dessous.
+- **Rapport d'une partie** : choisis une partie, le coach raconte les moments qui ont coûté le plus cher, **à la
+  minute près** (« 6:28, duel perdu : les chances de victoire de ton équipe passent de 55 % à 46 % »). La case
+  « Réécrire avec l'IA » demande une version rédigée par un modèle de langage, si le coach en a un de réglé ; il
+  refuse lui-même tout texte qui contiendrait un chiffre absent de ses calculs.
+- **Tes objectifs** : le coach propose un chiffre à atteindre sur tes 10 prochaines parties (la moitié du chemin vers
+  les joueurs comparables). Un clic pour te le fixer ; l'onglet montre ensuite où tu en es, et tu peux l'abandonner.
+- **Mise en route** : lance `lolcoach-api`, copie le jeton qu'il range dans son fichier `donnees/api-token`, colle-le
+  dans « Liaison avec LoL Coach IA » en bas de l'onglet, puis clique sur **« Synchroniser mes parties »**. Rien n'est
+  demandé au coach tant que tu n'ouvres pas l'onglet, et tes parties ne sont téléchargées que sur ce clic.
+- **Coach arrêté, jeton refusé, pas assez de parties** : l'onglet le dit en une phrase, le reste de l'appli n'est pas
+  touché (`coach.js`, testé avec un faux coach ; l'essai de bout en bout ouvre l'onglet avec et sans coach).
 
 ### En jeu
 Le jeu doit être en mode **« Sans bordure »** (Échap → Vidéo → Mode de la fenêtre) : en plein écran, Windows ne
@@ -793,6 +817,12 @@ inattendu n'est jamais une raison de planter, l'appli affiche ce qu'elle a.
 - Ce qui modifie le client (accepter une partie, pick et ban automatiques, page de runes, set d'objets, sorts
   d'invocateur) est désactivé par défaut et ne s'applique qu'au compte connecté. Le set d'objets n'a plus de case : il
   suit « Récupérer le build de mon champion » (désactivé par défaut).
+- **Onglet Coach** (21/11/2026) : l'appli ne parle qu'à LoL Coach IA lancé sur **ce PC** (`127.0.0.1`, jamais une
+  autre machine : seul le port se règle, et une redirection est refusée). Elle lui envoie ton Riot ID pour qu'il
+  retrouve tes parties : c'est lui, pas l'appli, qui interroge l'API de Riot. Son jeton d'accès est **chiffré par le
+  système** (`safeStorage` d'Electron : DPAPI sous Windows, Trousseau sur Mac) avant d'aller dans `config.json` ; sans
+  coffre disponible, il n'est pas écrit du tout (gardé en mémoire jusqu'à la fermeture). La page ne le relit jamais,
+  et chaque réponse du coach est relue champ par champ (types, longueurs, taille maximale) avant d'être affichée.
 - Interdit par les règles de Riot, donc absent : révéler les pseudos en sélection des champions, donner une info en
   jeu que les joueurs n'ont pas normalement.
 - **Chronos des sorts adverses** : exception décidée par le propriétaire (10/10/2026), comme Porofessor ou Blitz. C'est
@@ -811,7 +841,7 @@ Tout reste dans `%APPDATA%\lol-level-calculator\` (jamais dans le projet ni dans
 | Fichier | Contenu |
 |---|---|
 | `journal.txt` | Journal de l'appli : connexions au client, parties trouvées, acceptations, builds, erreurs (200 Ko au plus, puis `journal.ancien.txt`) |
-| `config.json` | Dossier du jeu, dernier compte lu, dernier onglet ouvert, réglages de l'acceptation automatique, du conseiller de draft, du pick et du ban automatiques (`selectionAuto` : cases, délais, listes de picks et de bans par rôle), du pick automatique du challenge Arena (`challenge` : case, délai), du build (`buildAuto` : stats Lolalytics/OP.GG, runes, set Rank 1, sorts d'invocateur, chronos des sorts), place du panneau des sorts en jeu (`positionSorts`), case des mises à jour (`arrierePlan.majAuto`), assistant de première ouverture déjà vu (`assistantVu`), mode Deadlock (`deadlock` : envoi des parties, niveau des stats) |
+| `config.json` | Dossier du jeu, dernier compte lu, dernier onglet ouvert, réglages de l'acceptation automatique, du conseiller de draft, du pick et du ban automatiques (`selectionAuto` : cases, délais, listes de picks et de bans par rôle), du pick automatique du challenge Arena (`challenge` : case, délai), du build (`buildAuto` : stats Lolalytics/OP.GG, runes, set Rank 1, sorts d'invocateur, chronos des sorts), place du panneau des sorts en jeu (`positionSorts`), case des mises à jour (`arrierePlan.majAuto`), assistant de première ouverture déjà vu (`assistantVu`), mode Deadlock (`deadlock` : envoi des parties, niveau des stats), liaison avec le coach (`coach` : port, jeton d'accès chiffré par le système, identifiant de ton compte chez le coach) |
 | `deadlock.json` | Mode Deadlock : tes sessions de jeu (`{ debut, fin }`, ouverture et fermeture de Deadlock ; moins de 30 s ignorées, 5 000 au plus) et les parties déjà envoyées à deadlock-api.com (pour ne jamais les renvoyer, 20 000 au plus) |
 | `sets-sauvegarde.json` | Tes sets d'objets retirés du client quand l'appli crée les siens (`{ "summonerId": [sets] }`), pour le bouton « Remettre mes anciens sets » |
 | `parties.json` | Tes parties (Stats, session, maîtrise) : `{ riotId, id, date, dureeS, file, championId, championNom, victoire, kills, deaths, assists }`, plus `cs`, `or`, `degats`, `vision` quand le client les donne (résumé d'après-partie) et `place` en Arena (onglet Challenge, dont la progression est recalculée depuis ce fichier), sans doublons, 25 000 au maximum par compte |
@@ -857,6 +887,7 @@ lol-level-calculator/
 ├── acceptation.js     # Acceptation automatique + détection du premier plan
 ├── selection.js       # Pick et ban automatiques (rôle, listes, champions disponibles, délais)
 ├── challenge.js       # Challenge Arena : top 3 avec tous les champions (progression, prochain champion, liste du pick)
+├── coach.js           # Onglet Coach : liaison avec LoL Coach IA sur ce PC (127.0.0.1, jeton chiffré, réponses relues)
 ├── draft.js           # Conseiller de draft : picks verrouillés, score (matchups, synergies, confort), suivi
 ├── build.js           # Build : classement des objets, page de runes, set d'objets, logique automatique
 ├── stats-build.js     # Stats de build d'un champion : mode (la Faille, sauf en Arena), rôle, OP.GG, Lolalytics, set Rank 1 (testé)
@@ -902,7 +933,7 @@ lol-level-calculator/
 │   ├── commun.js      # État partagé, petits outils, mettreAJour() qui redessine tous les onglets
 │   ├── onglets/       # Un fichier par onglet (+ compte.js : carte du compte, session.js : session,
 │   │                  #   derniere-partie.js : résumé d'après-partie, assistant.js : assistant de première ouverture,
-│   │                  #   challenge.js : onglet Challenge ; deadlock-accueil.js, deadlock-heros.js,
+│   │                  #   challenge.js : onglet Challenge ; coach.js : onglet Coach ; deadlock-accueil.js, deadlock-heros.js,
 │   │                  #   deadlock-build.js : mode Deadlock ; onglets.js : barre d'onglets et choix du jeu)
 │   └── app.js         # Démarrage : branche tout (explique l'ordre de chargement)
 └── test/              # Un fichier de tests par module, faux client dans chaque test réseau, certificat de test

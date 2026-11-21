@@ -293,3 +293,47 @@ test("mode Deadlock : état, onglets et réglages passent par deadlock.js ; hér
   assert.deepStrictEqual(await ipc.demander("deadlock:enregistrer", PAGE, { rang: 8 }), { ok: true, reglages: { rang: 8 } });
   assert.deepStrictEqual(journal.erreurs, [], "les erreurs prévues ne remplissent pas le journal");
 });
+
+test("onglet Coach : tout passe par coach.js ; une panne du coach donne un message à la page, jamais une erreur", async () => {
+  const { ErreurCoach } = require("../coach.js");
+  const appels = [];
+  const coach = {
+    lire: () => ({ port: 8765, jetonEnregistre: true }),
+    enregistrer: (r) => {
+      if (!r || r.port !== 9000) throw new ErreurCoach("Le port doit être un nombre entre 1024 et 65535.");
+      return { port: 9000, jetonEnregistre: true, jetonProtege: true };
+    },
+    bilan: async () => {
+      throw new ErreurCoach("Le coach ne répond pas : lance « lolcoach-api » sur ce PC, puis réessaie.", "arrete");
+    },
+    synchroniser: async (compte) => {
+      appels.push(["synchro", compte]);
+      return { nouvelles: 3, connues: 17, ecartees: 0 };
+    },
+    rapport: async (demande) => ({ texte: `Rapport de ${demande.partie}`, reecrit: false, note: null }),
+    creerObjectif: async () => ({ id: 4 }),
+    abandonnerObjectif: async () => {
+      throw new TypeError("bogue inattendu");
+    },
+  };
+  const { ipc: i, journal } = brancher({ coach: () => coach });
+
+  assert.deepStrictEqual(await i.demander("coach:lire"), { port: 8765, jetonEnregistre: true });
+  assert.deepStrictEqual(await i.demander("coach:enregistrer", PAGE, { port: 9000, jeton: "x" }), { ok: true, reglages: { port: 9000, jetonEnregistre: true, jetonProtege: true } });
+  assert.deepStrictEqual(await i.demander("coach:enregistrer", PAGE, { port: 1 }), { ok: false, erreur: "Le port doit être un nombre entre 1024 et 65535.", probleme: null });
+  // Coach arrêté : message lisible tel quel (pas « Erreur inattendue »), et la raison pour la page.
+  assert.deepStrictEqual(await i.demander("coach:bilan", PAGE, { nom: "Moi", tag: "EUW" }), {
+    ok: false,
+    erreur: "Le coach ne répond pas : lance « lolcoach-api » sur ce PC, puis réessaie.",
+    probleme: "arrete",
+  });
+  assert.deepStrictEqual(await i.demander("coach:synchroniser", PAGE, { nom: "Moi", tag: "EUW" }), { ok: true, nouvelles: 3, connues: 17, ecartees: 0 });
+  assert.deepStrictEqual(appels, [["synchro", { nom: "Moi", tag: "EUW" }]]);
+  assert.deepStrictEqual(await i.demander("coach:rapport", PAGE, { partie: "EUW1_7" }), { ok: true, texte: "Rapport de EUW1_7", reecrit: false, note: null });
+  assert.deepStrictEqual(await i.demander("coach:objectif", PAGE, { statistique: "cs_per_min" }), { ok: true, id: 4 });
+  // Même un bogue ne devient pas une erreur muette ni un plantage : la page reçoit une réponse.
+  assert.deepStrictEqual(await i.demander("coach:abandonner", PAGE, { id: 4 }), { ok: false, erreur: "Erreur inattendue : bogue inattendu", probleme: null });
+  assert.deepStrictEqual(journal.erreurs, [], "rien dans le journal d'erreurs : l'essai complet de l'appli n'échoue pas quand le coach est arrêté");
+  // Comme tous les messages : refusé s'il ne vient pas de la page de l'appli.
+  await assert.rejects(i.demander("coach:lire", OVERLAY), /refusé/);
+});

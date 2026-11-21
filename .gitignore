@@ -2,7 +2,8 @@ node_modules/
 dist/
 
 # Fichiers qui pourraient contenir un mot de passe : jamais dans Git.
-# (L'appli n'utilise pas de clé API ; ses réglages sont dans %APPDATA%, hors du projet.)
+# (L'appli n'utilise pas de clé API ; ses réglages sont dans %APPDATA%, hors du projet. Le jeton du coach, onglet
+# Coach, y est chiffré par le système.)
 .env
 .env.*
 config.json

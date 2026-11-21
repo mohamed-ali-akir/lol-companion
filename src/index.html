@@ -57,6 +57,7 @@
       <button type="button" role="tab" id="onglet-selection" data-onglet="selection" class="jeu-lol" aria-controls="panneau-selection" aria-selected="false" tabindex="-1">Sélection</button>
       <button type="button" role="tab" id="onglet-build" data-onglet="build" class="jeu-lol" aria-controls="panneau-build" aria-selected="false" tabindex="-1">Build</button>
       <button type="button" role="tab" id="onglet-challenge" data-onglet="challenge" class="jeu-lol" aria-controls="panneau-challenge" aria-selected="false" tabindex="-1">Challenge</button>
+      <button type="button" role="tab" id="onglet-coach" data-onglet="coach" class="jeu-lol" aria-controls="panneau-coach" aria-selected="false" tabindex="-1">Coach</button>
       <button type="button" role="tab" id="onglet-deadlock" data-onglet="deadlock" class="jeu-deadlock" aria-controls="panneau-deadlock" aria-selected="false" tabindex="-1">Accueil</button>
       <button type="button" role="tab" id="onglet-deadlockdirect" data-onglet="deadlockdirect" class="jeu-deadlock" aria-controls="panneau-deadlockdirect" aria-selected="false" tabindex="-1">En partie</button>
       <button type="button" role="tab" id="onglet-deadlockheros" data-onglet="deadlockheros" class="jeu-deadlock" aria-controls="panneau-deadlockheros" aria-selected="false" tabindex="-1">Héros</button>
@@ -550,6 +551,49 @@
         </div>
       </section>
 
+      <!-- Onglet Coach : diagnostic, rapport d'une partie et objectifs calculés par LoL Coach IA, lancé sur ce PC (onglets/coach.js) -->
+      <section class="panneau" id="panneau-coach" role="tabpanel" aria-labelledby="onglet-coach" tabindex="0" hidden>
+        <div class="card">
+          <div class="titre-carte">
+            <h2>Ton diagnostic</h2>
+            <button type="button" id="coachSynchroniser" class="bouton-secondaire">Synchroniser mes parties</button>
+          </div>
+          <p id="etatCoach" class="etat" hidden></p>
+          <div id="coachDiagnostic" aria-live="polite"></div>
+        </div>
+
+        <div class="card">
+          <h2>Rapport d'une partie</h2>
+          <form id="formCoachRapport" class="ligne">
+            <select id="coachPartie" aria-label="Partie"></select>
+            <label class="check">
+              <input type="checkbox" id="coachIa">
+              <span>Réécrire avec l'IA</span>
+            </label>
+            <button type="submit">Voir le rapport</button>
+          </form>
+          <p id="etatCoachRapport" class="etat" hidden></p>
+          <p id="coachRapport" class="coach-texte" aria-live="polite"></p>
+        </div>
+
+        <div class="card">
+          <h2>Tes objectifs</h2>
+          <p id="etatCoachObjectifs" class="etat" hidden></p>
+          <div id="coachObjectifs" aria-live="polite"></div>
+          <div id="coachPropositions"></div>
+        </div>
+
+        <div class="card parametres">
+          <h2>Liaison avec LoL Coach IA</h2>
+          <form id="formCoach" class="ligne">
+            <input type="number" id="coachPort" min="1024" max="65535" step="1" value="8765" aria-label="Port du coach sur ce PC">
+            <input type="password" id="coachJeton" spellcheck="false" autocomplete="off" aria-label="Jeton d'accès du coach" placeholder="Jeton d'accès du coach">
+            <button type="submit">Enregistrer</button>
+          </form>
+          <p id="etatCoachReglages" class="etat" hidden></p>
+        </div>
+      </section>
+
       <!-- Mode Deadlock, onglet Accueil (onglets/deadlock-accueil.js) -->
       <section class="panneau" id="panneau-deadlock" role="tabpanel" aria-labelledby="onglet-deadlock" tabindex="0" hidden>
         <div class="card">
@@ -743,6 +787,7 @@
   <script src="onglets/selection.js"></script>
   <script src="onglets/build.js"></script>
   <script src="onglets/challenge.js"></script>
+  <script src="onglets/coach.js"></script>
   <script src="onglets/deadlock-accueil.js"></script>
   <script src="onglets/deadlock-direct.js"></script>
   <script src="onglets/deadlock-heros.js"></script>

@@ -19,11 +19,12 @@ const { ErreurStockage } = require("./stockage.js");
 const { ErreurOpgg } = require("./opgg.js");
 const { ErreurLolalytics } = require("./lolalytics.js");
 const { ErreurDeadlockApi } = require("./deadlock-api.js");
+const { ErreurCoach } = require("./coach.js");
 const { assemblerBuild } = require("./build.js");
 const { riotIdDe } = require("./progression.js");
 
 // Erreurs « prévues » : leur message est déjà fait pour être lu par le joueur.
-const ERREURS_PREVUES = [ErreurClient, ErreurStockage, ErreurOpgg, ErreurLolalytics, ErreurDeadlockApi];
+const ERREURS_PREVUES = [ErreurClient, ErreurStockage, ErreurOpgg, ErreurLolalytics, ErreurDeadlockApi, ErreurCoach];
 
 /** Transforme une erreur en réponse simple pour la page : { ok: false, erreur, probleme }. */
 function reponseErreur(erreur) {
@@ -73,6 +74,7 @@ function listeChampions(noms) {
  *  - lireCompte(), lireMaitrise(), importerHistorique(), obtenirNomsChampions(), analyserOpgg(c), analyserLolalytics(c) ;
  *  - lireChallenge() : progression du challenge Arena (challenge.js) ;
  *  - deadlock() : le service du mode Deadlock (deadlock.js) ;
+ *  - coach() : la liaison avec LoL Coach IA, lancé sur ce PC (coach.js) ;
  *  - apresReglagesAcceptation(), appliquerDemarrageWindows(reglages) ;
  *  - souris(dessus), clicSort(id) : fenêtre du jeu (panneau des sorts) ;
  *  - dernierConseil(), clientConnecte(), etatAppli() ;
@@ -231,6 +233,16 @@ function brancherMessages(ipcMain, services) {
     })
   );
   repondre("deadlock:enregistrer", (reglages) => essayer(() => ({ reglages: s.deadlock().enregistrer(reglages) })));
+
+  // --- Onglet Coach (coach.js) : questions posées à LoL Coach IA, lancé sur ce PC. Les demandes sont vérifiées
+  // dans coach.js ; une panne du coach donne un message, jamais une erreur (essayer). ---
+  repondre("coach:lire", () => s.coach().lire());
+  repondre("coach:enregistrer", (reglages) => essayer(() => ({ reglages: s.coach().enregistrer(reglages) })));
+  repondre("coach:bilan", (compte) => essayer(() => s.coach().bilan(compte)));
+  repondre("coach:synchroniser", (compte) => essayer(() => s.coach().synchroniser(compte)));
+  repondre("coach:rapport", (demande) => essayer(() => s.coach().rapport(demande)));
+  repondre("coach:objectif", (demande) => essayer(() => s.coach().creerObjectif(demande)));
+  repondre("coach:abandonner", (demande) => essayer(() => s.coach().abandonnerObjectif(demande)));
 
   // --- État de l'appli (au démarrage de la page ; ensuite, main.js prévient la page tout seul) ---
   repondre("client:etatConnexion", () => s.clientConnecte());

@@ -43,6 +43,14 @@ contextBridge.exposeInMainWorld("appli", {
   lirePartieDeadlock: (matchId) => ipcRenderer.invoke("deadlock:partie", matchId),
   conseilsDeadlock: (demande) => ipcRenderer.invoke("deadlock:conseils", demande),
   enregistrerDeadlock: (reglages) => ipcRenderer.invoke("deadlock:enregistrer", reglages),
+  // Onglet Coach (coach.js) : réglages de la liaison, bilan (diagnostic, objectifs, parties), synchronisation des parties, rapport d'une partie, objectifs.
+  lireCoach: () => ipcRenderer.invoke("coach:lire"),
+  enregistrerCoach: (reglages) => ipcRenderer.invoke("coach:enregistrer", reglages),
+  lireBilanCoach: (compte) => ipcRenderer.invoke("coach:bilan", { nom: compte.nom, tag: compte.tag }),
+  synchroniserCoach: (compte) => ipcRenderer.invoke("coach:synchroniser", { nom: compte.nom, tag: compte.tag }),
+  lireRapportCoach: (demande) => ipcRenderer.invoke("coach:rapport", demande),
+  creerObjectifCoach: (demande) => ipcRenderer.invoke("coach:objectif", demande),
+  abandonnerObjectifCoach: (demande) => ipcRenderer.invoke("coach:abandonner", demande),
 
   // Messages envoyés par main.js sans que la page les demande (surveillance en direct).
   // On ne transmet que les données, jamais l'objet "événement" d'Electron.

@@ -141,3 +141,19 @@ test("assistant de première ouverture : pas vu au départ, vu pour toujours ens
   stockage.noterAssistantVu();
   assert.strictEqual(contenuFichier(), avant);
 });
+
+test("liaison avec le coach : port par défaut, réglages nettoyés, jeton jamais gardé s'il n'est pas chiffré (base64)", () => {
+  const { stockage, dossier, contenuFichier } = nouveauStockage();
+  assert.deepStrictEqual(stockage.reglagesCoach(), { port: 8765, jetonChiffre: null, joueur: null });
+  const puuid = "p".repeat(40);
+  stockage.enregistrerReglagesCoach({ port: 9100, jetonChiffre: "YWJjZGVm", joueur: { riotId: "Moi#EUW", puuid }, jeton: "en-clair-ne-doit-pas-rester" });
+  assert.deepStrictEqual(stockage.reglagesCoach(), { port: 9100, jetonChiffre: "YWJjZGVm", joueur: { riotId: "Moi#EUW", puuid } });
+  assert.ok(!contenuFichier().includes("en-clair-ne-doit-pas-rester"), "un champ inconnu (jeton en clair) n'est jamais écrit");
+  // Fichier modifié à la main avec des valeurs folles : ignorées.
+  fs.writeFileSync(path.join(dossier, "config.json"), JSON.stringify({ coach: { port: 99999999, jetonChiffre: "<script>", joueur: "x" } }));
+  assert.deepStrictEqual(stockage.reglagesCoach(), { port: 8765, jetonChiffre: null, joueur: null });
+  // Le nettoyage des anciens réglages (ancienne clé API) ne touche pas à la liaison avec le coach.
+  stockage.enregistrerReglagesCoach({ port: 9100, jetonChiffre: "YWJjZGVm" });
+  stockage.nettoyerAnciensReglages();
+  assert.strictEqual(stockage.reglagesCoach().jetonChiffre, "YWJjZGVm");
+});

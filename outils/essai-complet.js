@@ -222,9 +222,47 @@ require("electron").desktopCapturer.getSources = async () => {
   return [];
 };
 const appelsDeadlock = [];
+
+// Faux LoL Coach IA (onglet Coach, 21/11/2026) : répond comme « lolcoach-api » sur 127.0.0.1:8765, sans rien lancer.
+const JETON_COACH = "jeton-essai-0123456789abcdef";
+const PUUID_COACH = "essai".padEnd(40, "0");
+const PARTIE_COACH = "EUW1_7000000001";
+const appelsCoach = [];
+function fauxCoach(url, options) {
+  const methode = options.method || "GET";
+  appelsCoach.push({ chemin: url.pathname, methode, jeton: (options.headers || {}).Authorization, redirection: options.redirect });
+  const joueur = `/players/${PUUID_COACH}`;
+  const constat = (metric, label, famille, valeur, repere, rang) => ({
+    metric, label, family_label: famille, value_text: valeur, reference_text: repere, percentile: rang,
+    advice: "Entre deux actions, reviens toujours sur une vague de sbires.", drill: "10 minutes par jour en outil d'entraînement.",
+  });
+  const reponses = {
+    "GET /status": { api_version: "1", models: { reperes: true, victoire: true }, llm: null, riot_sync: true },
+    "POST /players/sync": { puuid: PUUID_COACH, saved: 12, already_known: 0, rejected: 1 },
+    [`GET ${joueur}/diagnostic`]: {
+      text: "Diagnostic au poste de mid : 30 parties (10 victoires), comparé aux joueurs Or.\nFiabilité : bonne.",
+      diagnostic: {
+        role: "MIDDLE", n_games: 30, wins: 10, reliability: "bonne",
+        priorities: [constat("cs_per_min", "Farm par minute", "Farm", "4,6 /min", "6,1 /min", 7.4), constat("deaths_per_10", "Morts par 10 minutes", "Survie", "1,3", "0,9", 37)],
+        strengths: [constat("objective_participation", "Présence aux objectifs pris par ton équipe", "Jeu en équipe", "75 %", "60 %", 71)],
+      },
+    },
+    [`GET ${joueur}/goals`]: [{ id: 1, label: "Farm par minute", baseline_text: "4,6 /min", target_text: "5,3 /min", window_games: 10, games_played: 4, current_text: "5,1 /min", status: "actif", on_track: false }],
+    [`GET ${joueur}/goals/proposals`]: [{ metric: "deaths_per_10", label: "Morts par 10 minutes", baseline_text: "1,3", target_text: "1,1", window_games: 10 }],
+    [`GET ${joueur}/matches`]: [{ match_id: PARTIE_COACH, game_creation: maintenant - JOUR, duration: "29:12", champion: "Ahri", win: false, kills: 1, deaths: 7, assists: 3 }],
+    [`GET ${joueur}/matches/${PARTIE_COACH}/report`]: {
+      text: "Partie du 13/06/2026 : Ahri (mid), défaite en 29:12, 1/7/3.\n\nLes moments qui ont coûté le plus cher\n- 6:28, duel perdu : 1 adversaire sur toi. Les chances de victoire de ton équipe passent de 55 % à 46 % (coût estimé : 9 points).",
+      rewritten: false, note: null,
+    },
+  };
+  const corps = reponses[`${methode} ${url.pathname}`];
+  return new Response(JSON.stringify(corps === undefined ? { detail: "Not Found" } : corps), { status: corps === undefined ? 404 : 200, headers: { "Content-Type": "application/json" } });
+}
+
 const fetchOrigine = globalThis.fetch;
 globalThis.fetch = async (adresse, options = {}) => {
   const url = new URL(String(adresse));
+  if (url.hostname === "127.0.0.1" && url.port === "8765") return fauxCoach(url, options);
   if (url.hostname !== "api.deadlock-api.com") return fetchOrigine(adresse, options);
   appelsDeadlock.push({ chemin: url.pathname, methode: options.method || "GET" });
   const donnees = url.searchParams.has("max_unix_timestamp") ? API_DEADLOCK_AVANT : API_DEADLOCK;
@@ -241,6 +279,7 @@ const ATTENDU = {
   selection: ["Conseiller de draft"],
   build: ["Consulter un build"],
   challenge: ["PROCHAIN CHAMPION", "Annie", "Faits (1)", "Ashe", "Pick automatique du challenge"], // titre en majuscules (CSS)
+  coach: ["Ton diagnostic", "Liaison avec LoL Coach IA", "Colle le jeton d'accès du coach"], // au départ : pas de jeton, un message clair
   parametres: ["Accepter automatiquement", "Dossier du jeu"],
 };
 // Mode Deadlock : ce que chaque onglet doit montrer avec la fausse deadlock-api.com.
@@ -357,6 +396,32 @@ require(path.join(PROJET, "main.js"));
       await page(`$("challengePick").click(); true`);
       await attendre(400);
       if (pickChallenge() !== false) problemes.push("onglet challenge : case du pick automatique pas décochée");
+    }
+    if (onglet === "coach") {
+      // Sans jeton, rien n'est parti vers le coach. On colle le jeton : il n'est jamais écrit en clair.
+      if (appelsCoach.length > 0) problemes.push("onglet coach : une demande est partie sans jeton");
+      await page(`$("coachJeton").value = ${JSON.stringify(JETON_COACH)}; $("formCoach").requestSubmit(); true`);
+      await attendre(1200);
+      if (fs.readFileSync(path.join(app.getPath("userData"), "config.json"), "utf8").includes(JETON_COACH)) problemes.push("onglet coach : jeton écrit en clair dans config.json");
+      if (await page(`$("coachJeton").value !== ""`)) problemes.push("onglet coach : le jeton reste affiché après l'enregistrement");
+      if (!(await texteDuPanneau("coach")).includes("Synchroniser mes parties")) problemes.push("onglet coach : compte pas encore synchronisé, mais pas d'invitation à le faire");
+      // Synchronisation, puis affichage du diagnostic, des objectifs et de la liste des parties.
+      await page(`$("coachSynchroniser").click(); true`);
+      await attendre(2000);
+      const bilan = await texteDuPanneau("coach");
+      for (const mot of ["12 nouvelles parties analysées", "Tes 2 priorités", "1. Farm · Farm par minute", "toi : 4,6 /min", "Tes points forts", "objectif : 5,3 /min", "après 4 parties : 5,1 /min", "Le coach te propose", "Me fixer cet objectif"]) {
+        if (!bilan.includes(mot)) problemes.push(`onglet coach : « ${mot} » introuvable après la synchronisation`);
+      }
+      if ((config().coach || {}).joueur?.puuid !== PUUID_COACH) problemes.push("onglet coach : compte synchronisé pas retenu");
+      await page(`$("formCoachRapport").requestSubmit(); true`);
+      await attendre(1200);
+      for (const mot of ["Partie du 13/06/2026", "6:28, duel perdu"]) {
+        if (!(await texteDuPanneau("coach")).includes(mot)) problemes.push(`onglet coach : « ${mot} » absent du rapport`);
+      }
+      // Chaque demande porte le jeton, et aucune ne suit de redirection.
+      if (appelsCoach.length < 7 || appelsCoach.some((a) => a.jeton !== `Bearer ${JETON_COACH}` || a.redirection !== "error")) {
+        problemes.push(`onglet coach : demandes inattendues (${JSON.stringify(appelsCoach.map((a) => `${a.methode} ${a.chemin}`))})`);
+      }
     }
     await photographier(fenetre, onglet);
     console.log(`onglet ${onglet} : vu`);

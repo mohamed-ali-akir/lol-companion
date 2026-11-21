@@ -9,7 +9,8 @@
  *   4. onglets/compte.js    : la carte "Ton compte" (lecture du client)
  *   5. onglets/accueil.js, niveau.js, stats.js, maitrise.js, session.js (bilan de session),
  *      derniere-partie.js (résumé d'après-partie), parametres.js, selection.js (pick et ban automatiques),
- *      build.js (objets et runes), challenge.js (top 3 en Arena avec tous les champions) : un fichier par onglet
+ *      build.js (objets et runes), challenge.js (top 3 en Arena avec tous les champions),
+ *      coach.js (diagnostic, rapport et objectifs de LoL Coach IA, 21/11/2026) : un fichier par onglet
  *      ou par carte de l'Accueil
  *      assistant.js : les 3 questions de la première ouverture
  *      deadlock-accueil.js, deadlock-direct.js, deadlock-heros.js, deadlock-build.js : les onglets du mode Deadlock (27/10/2026)
@@ -39,8 +40,8 @@ async function initialiser() {
   // Page ouverte hors de l'appli (dans un navigateur) : pas de client, donc pas d'estimation.
   if (!window.appli) {
     activerOnglet(ONGLET_PAR_DEFAUT, { memoriser: false });
-    ["boutonImport", "remettreSets", "deadlockActualiser"].forEach((id) => ($(id).disabled = true));
-    for (const id of ["formAcceptation", "formMaj", "formSelection", "formBuild", "formConsulterBuild", "formChallenge", "formDeadlockBuild"]) {
+    ["boutonImport", "remettreSets", "deadlockActualiser", "coachSynchroniser"].forEach((id) => ($(id).disabled = true));
+    for (const id of ["formAcceptation", "formMaj", "formSelection", "formBuild", "formConsulterBuild", "formChallenge", "formDeadlockBuild", "formCoachRapport", "formCoach"]) {
       for (const element of $(id).elements) element.disabled = true;
     }
     afficherEtat("etatClient", "Lance l'appli avec npm start : le niveau est lu dans le client League.", "info");
@@ -52,6 +53,7 @@ async function initialiser() {
   brancherSelection();
   brancherBuild();
   brancherChallenge();
+  brancherCoach();
   brancherAssistant();
   brancherDeadlockAccueil();
   brancherDeadlockDirect();

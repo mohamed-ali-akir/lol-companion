@@ -1715,3 +1715,55 @@ body.mode-deadlock .resultat-victoire { color: #78c04a; }
   gap: 10px;
   margin-top: 14px;
 }
+
+/* --- Onglet Coach (21/11/2026) --- */
+
+.coach-titre {
+  margin-top: 18px;
+}
+
+.coach-constat {
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+
+/* Rapport d'une partie : texte écrit par le coach, affiché tel quel avec ses retours à la ligne. */
+.coach-texte {
+  color: var(--text);
+  line-height: 1.55;
+  margin-top: 12px;
+  white-space: pre-wrap;
+}
+
+.coach-objectif {
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 10px 0;
+}
+
+#formCoachRapport select {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+/* La case « Réécrire avec l'IA » reste sur une ligne, à côté du bouton. */
+#formCoachRapport .check {
+  align-items: center;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+#formCoachRapport .check input {
+  flex: 0 0 auto;
+}
+
+#formCoach input[type="number"] {
+  flex: 0 0 110px;
+}

@@ -3,6 +3,15 @@
 Ce qui change d'une version à l'autre, du plus récent au plus ancien. Le détail technique de chaque choix est dans
 le [README](README.md) et dans l'historique Git.
 
+## 1.6.0 (21/11/2026)
+- **Nouvel onglet « Coach »** : ce que [LoL Coach IA](https://github.com/mohamed-ali-akir/lol-coach-ia) dit de tes
+  parties classées. Ton **diagnostic** (3 priorités au plus, chacune avec ton chiffre, celui des joueurs de ton rang
+  et de ton rôle, un conseil et un exercice), le **rapport d'une partie** (les moments qui ont coûté le plus cher, à
+  la minute près) et tes **objectifs** (un chiffre à atteindre sur tes prochaines parties, et où tu en es).
+- **Coach · rien ne sort de ton PC par l'appli** : LoL Coach IA est un programme à part que tu lances toi-même
+  (`lolcoach-api`). L'appli ne lui parle que sur ton ordinateur, son jeton d'accès est chiffré par Windows ou macOS,
+  et tes parties ne sont téléchargées que quand tu cliques sur « Synchroniser mes parties ».
+
 ## 1.5.3 (31/10/2026)
 - **Deadlock · nouvel onglet « En partie »** : les objets à acheter contre l'équipe adverse (résistance à l'esprit ou
   aux balles, anti-soin, contre les tanks, contre les contrôles), choisis parmi ceux que ton héros achète le plus, avec

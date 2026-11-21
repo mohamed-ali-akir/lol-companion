@@ -14,7 +14,9 @@
  *  - les réglages de la session (début de session, alertes de pause) ;
  *  - les réglages de l'arrière-plan (fermer = réduire, démarrage avec Windows) ;
  *  - si l'assistant de première ouverture a déjà été vu (assistantVu) ;
- *  - les réglages du mode Deadlock (envoi des parties du cache de Steam, désactivé par défaut ; niveau des stats).
+ *  - les réglages du mode Deadlock (envoi des parties du cache de Steam, désactivé par défaut ; niveau des stats) ;
+ *  - la liaison avec LoL Coach IA (onglet Coach, coach.js) : son port sur ce PC, son jeton d'accès CHIFFRÉ par le
+ *    système (jamais en clair), et l'identifiant de ton compte chez lui.
  * L'appli n'utilise plus de clé API Riot.
  */
 const path = require("path");
@@ -26,6 +28,7 @@ const { normaliserReglagesBuild } = require("./build.js");
 const { imposerReglagesArrierePlan } = require("./arriere-plan.js");
 const { normaliserPositionSorts } = require("./sorts.js");
 const { normaliserReglagesDeadlock } = require("./deadlock.js");
+const { normaliserReglagesCoach } = require("./coach.js");
 
 // Dossier du jeu par défaut selon le système (c'est là que le client écrit son « lockfile »).
 // Mac (16/10/2026) : le lockfile est dans l'application, sous Contents/LoL.
@@ -229,6 +232,17 @@ function creerStockage({ dossier, plateforme = process.platform }) {
     return propres;
   }
 
+  /** Liaison avec LoL Coach IA (coach.js) : port, jeton chiffré par le système, compte synchronisé. */
+  function reglagesCoach() {
+    return normaliserReglagesCoach(lire().coach);
+  }
+
+  function enregistrerReglagesCoach(reglages) {
+    const propres = normaliserReglagesCoach(reglages);
+    modifier({ coach: propres });
+    return propres;
+  }
+
   /** L'assistant de première ouverture a-t-il déjà été vu (fini ou passé) ? */
   function assistantVu() {
     return lire().assistantVu === true;
@@ -253,6 +267,8 @@ function creerStockage({ dossier, plateforme = process.platform }) {
     enregistrerReglagesArrierePlan,
     reglagesDeadlock,
     enregistrerReglagesDeadlock,
+    reglagesCoach,
+    enregistrerReglagesCoach,
     dejaPrevenuReduction,
     noterPrevenuReduction,
     assistantVu,

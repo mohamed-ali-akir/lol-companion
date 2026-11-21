@@ -5,10 +5,12 @@
 // Tout passe par l'API locale du client (lcu.js). Seules exceptions : les statistiques de builds d'OP.GG
 // (opgg.js) et de Lolalytics (lolalytics.js), lues seulement si tu l'actives dans l'onglet Build (ou Sélection
 // pour le conseiller de draft, draft.js), sans aucune donnée personnelle.
+// L'onglet Coach (coach.js, 21/11/2026) parle à LoL Coach IA, un programme lancé sur CE PC (127.0.0.1) : rien ne
+// sort de l'ordinateur par là.
 // La page, elle, n'a accès à ces fonctions qu'à travers preload.js.
 // En arrière-plan (fenêtre cachée), l'appli reste dans la zone de notification de Windows
 // et continue de surveiller le client (voir la partie "Arrière-plan" en bas de ce fichier).
-const { app, BrowserWindow, Menu, Tray, nativeImage, ipcMain, protocol, Notification, screen, shell, systemPreferences, desktopCapturer } = require("electron");
+const { app, BrowserWindow, Menu, Tray, nativeImage, ipcMain, protocol, Notification, screen, shell, systemPreferences, desktopCapturer, safeStorage } = require("electron");
 const { creerEnJeu } = require("./en-jeu.js"); // fenêtre transparente par-dessus le jeu : augments, chronos des sorts
 const path = require("path");
 const os = require("os"); // os.uptime() : depuis quand le Mac est allumé (démarrage réduit)
@@ -41,6 +43,7 @@ const { creerLecteurDeadlock } = require("./deadlock-api.js");
 const { creerDonneesDeadlock } = require("./deadlock-donnees.js");
 const { creerLecteurEcran, preparerIcone } = require("./deadlock-ecran.js"); // héros de la partie repérés sur l'écran
 const { DEADLOCK } = require("./donnees-jeu.js");
+const { creerCoach } = require("./coach.js"); // onglet Coach : liaison avec LoL Coach IA, lancé sur ce PC
 const { routeIcone, creerCacheIcones, chargerImageClient, PROTOCOLE_ICONES, creerLecteurProfils, lireFicheChampion } = require("./champions.js");
 const {
   actionFermeture,
@@ -74,6 +77,28 @@ let deadlock = null; // mode Deadlock (deadlock.js), créé quand l'appli est pr
 const lecteurOpgg = creerLecteurOpgg();
 const lecteurLolalytics = creerLecteurLolalytics();
 const lecteurArammayhem = creerLecteurArammayhem(); // taux de victoire des augments ARAM Mayhem
+// Onglet Coach : LoL Coach IA, sur ce PC uniquement (coach.js). Son jeton d'accès est chiffré par le système avant
+// d'être enregistré (safeStorage : DPAPI sous Windows, Trousseau sur Mac). Sans coffre digne de ce nom (Linux sans
+// trousseau : « basic_text »), rien n'est écrit : coach.js garde alors le jeton en mémoire.
+const coach = creerCoach({
+  reglages: () => stockage.reglagesCoach(),
+  enregistrerReglages: (reglages) => stockage.enregistrerReglagesCoach(reglages),
+  chiffrer: (texte) => {
+    try {
+      const sansCoffre = process.platform === "linux" && safeStorage.getSelectedStorageBackend() === "basic_text";
+      return safeStorage.isEncryptionAvailable() && !sansCoffre ? safeStorage.encryptString(texte).toString("base64") : null;
+    } catch {
+      return null; // coffre du système en panne : on fait comme s'il n'y en avait pas (rien n'est écrit)
+    }
+  },
+  dechiffrer: (base64) => {
+    try {
+      return safeStorage.decryptString(Buffer.from(base64, "base64"));
+    } catch {
+      return null; // jeton chiffré sur un autre compte ou un autre PC : à recoller
+    }
+  },
+});
 // Augments ARAM Mayhem affichés en jeu (augments.js) : désactivé par défaut (onglet Build).
 let championPartie = null; // ton champion, retenu pendant la sélection
 const lancement = Date.now(); // ouverture de l'appli : début de session en mode "depuis l'ouverture"
@@ -141,6 +166,7 @@ function brancherMessagesAppli() {
     importerHistorique,
     lireChallenge: () => challenge.lire(),
     deadlock: () => deadlock,
+    coach: () => coach,
     obtenirNomsChampions: () => obtenirNomsChampions(),
     analyserOpgg: (contexte) => analyserOpgg(contexte),
     analyserLolalytics: (contexte) => analyserLolalytics(contexte),
