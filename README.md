@@ -226,8 +226,9 @@ n'importe quel champion, rôle et mode, sans rien appliquer.
   dépasses, un conseil pour la partie et un exercice. Tes points forts sont listés en dessous.
 - **Rapport d'une partie** : choisis une partie, le coach raconte les moments qui ont coûté le plus cher, **à la
   minute près** (« 6:28, duel perdu : les chances de victoire de ton équipe passent de 55 % à 46 % »). La case
-  « Réécrire avec l'IA » demande une version rédigée par un modèle de langage, si le coach en a un de réglé ; il
-  refuse lui-même tout texte qui contiendrait un chiffre absent de ses calculs.
+  « Ajouter le mot du coach (IA) » demande au coach quelques phrases écrites par un modèle de langage, s'il en a un
+  de réglé. Elles s'ajoutent **après** le rapport, qui reste intact ; le coach refuse lui-même tout message qui
+  contiendrait un chiffre absent de ses calculs.
 - **Tes objectifs** : le coach propose un chiffre à atteindre sur tes 10 prochaines parties (la moitié du chemin vers
   les joueurs comparables). Un clic pour te le fixer ; l'onglet montre ensuite où tu en es, et tu peux l'abandonner.
 - **Mise en route** : lance `lolcoach-api`, copie le jeton qu'il range dans son fichier `donnees/api-token`, colle-le

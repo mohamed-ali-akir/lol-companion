@@ -195,7 +195,7 @@ test("synchronisation : envoie le Riot ID, retient l'identifiant du compte chez 
   await assert.rejects(refuse.coach.synchroniser(MOI), /Joueur introuvable chez Riot\./);
 });
 
-test("rapport : dernière partie ou partie choisie, réécriture par l'IA sur demande, identifiant vérifié", async () => {
+test("rapport : dernière partie ou partie choisie, mot du coach (IA) sur demande, identifiant vérifié", async () => {
   const corps = { text: "Partie du 13/06/2026 : Ahri (mid), défaite en 29:12, 1/7/3.", rewritten: false, note: null };
   const { coach, appels } = nouveauCoach({ [`GET /players/${PUUID}/report`]: corps, [`GET /players/${PUUID}/matches/EUW1_7/report`]: { ...corps, rewritten: true } });
   assert.deepStrictEqual(await coach.rapport({ compte: MOI }), { texte: corps.text, reecrit: false, note: null });

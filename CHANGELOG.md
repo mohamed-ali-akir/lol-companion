@@ -11,6 +11,8 @@ le [README](README.md) et dans l'historique Git.
 - **Coach · rien ne sort de ton PC par l'appli** : LoL Coach IA est un programme à part que tu lances toi-même
   (`lolcoach-api`). L'appli ne lui parle que sur ton ordinateur, son jeton d'accès est chiffré par Windows ou macOS,
   et tes parties ne sont téléchargées que quand tu cliques sur « Synchroniser mes parties ».
+- **Coach · le mot du coach** : la case s'appelle maintenant « Ajouter le mot du coach (IA) ». Le modèle de langage
+  n'écrit plus le rapport à ta place : il ajoute quelques phrases après le rapport, qui reste intact.
 
 ## 1.5.3 (31/10/2026)
 - **Deadlock · nouvel onglet « En partie »** : les objets à acheter contre l'équipe adverse (résistance à l'esprit ou

@@ -24,7 +24,7 @@ const HOTE_LOCAL = "127.0.0.1"; // on ne se connecte JAMAIS ailleurs qu'à son p
 const PORT_PAR_DEFAUT = 8765;
 const DELAI_MS = 30 * 1000;
 const DELAI_SYNCHRO_MS = 5 * 60 * 1000; // la synchronisation télécharge tes parties chez Riot : c'est long
-const DELAI_IA_MS = 3 * 60 * 1000; // réécriture par un modèle de langage
+const DELAI_IA_MS = 3 * 60 * 1000; // le mot du coach est écrit par un modèle de langage, parfois lent
 const TAILLE_MAX = 2 * 1024 * 1024; // 2 Mo : bien plus que la plus grosse réponse attendue
 const PARTIES_SYNCHRO = 20;
 const OBJECTIFS_FINIS_MONTRES = 3; // derniers objectifs atteints ou manqués, gardés sous les yeux
@@ -323,7 +323,7 @@ function creerCoach({ reglages, enregistrerReglages, chiffrer, dechiffrer, appel
     };
   }
 
-  /** Rapport d'une partie ({ compte, partie, ia }) ; sans partie : la dernière. ia : réécriture par le modèle de langage. */
+  /** Rapport d'une partie ({ compte, partie, ia }) ; sans partie : la dernière. ia : le coach ajoute « le mot du coach », écrit par son modèle de langage, après le texte factuel. */
   async function rapport(demande) {
     const d = demande && typeof demande === "object" ? demande : {};
     const base = cheminJoueur(d.compte);

@@ -1751,7 +1751,7 @@ body.mode-deadlock .resultat-victoire { color: #78c04a; }
   min-width: 0;
 }
 
-/* La case « Réécrire avec l'IA » reste sur une ligne, à côté du bouton. */
+/* La case « Ajouter le mot du coach (IA) » reste sur une ligne, à côté du bouton. */
 #formCoachRapport .check {
   align-items: center;
   display: flex;
