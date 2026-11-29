@@ -74,7 +74,7 @@ Une capture de chaque onglet et le détail de chaque fonction : [docs/fonctionna
 
 | Couche | Outil | Version |
 |---|---|---|
-| Appli de bureau | Electron | 44.9.0 |
+| Appli de bureau | Electron | 44.11.6 |
 | Exécution et tests | Node.js (`node:test`, sans framework de test) | 24 ou plus (`.nvmrc`) |
 | Interface | HTML, CSS et JavaScript sans framework, graphiques SVG dessinés à la main | — |
 | Connexion en direct au client | ws | 8.22 |
@@ -105,7 +105,7 @@ version et version Mac : [docs/installation.md](docs/installation.md).
 ## Tests
 
 ```bash
-npm test        # 592 tests node:test (dont 2 seulement sur Mac), sans lancer Electron
+npm test        # 593 tests node:test (dont 2 seulement sur Mac), sans lancer Electron
 npm run essai   # la vraie appli sur un faux client League, chaque onglet ouvert, aucune erreur tolérée
 npm run sonde   # les vrais Lolalytics, OP.GG, arammayhem.com et deadlock-api.com répondent-ils comme prévu ?
 ```

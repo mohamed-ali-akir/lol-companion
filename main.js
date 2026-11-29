@@ -54,6 +54,7 @@ const {
   modeleMenuIcone,
   modeleMenuMac,
   dossierDonneesImpose,
+  ID_APPLI_WINDOWS,
 } = require("./arriere-plan.js");
 
 // Dossier des réglages fixé AVANT tout usage (verrou « une seule copie », stockage, journal) : le « name » de
@@ -834,7 +835,7 @@ if (!instanceUnique || estDemandeQuitter(process.argv)) {
     suiviMaitrise = creerSuiviMaitrise({ dossier: app.getPath("userData") });
     stockage.nettoyerAnciensReglages(); // efface l'ancienne clé API si elle était enregistrée
     // Appli installée : nom et icône de l'appli dans les notifications Windows (même identifiant que l'installateur).
-    if (process.platform === "win32" && app.isPackaged) app.setAppUserModelId("com.lolcalculator.app");
+    if (process.platform === "win32" && app.isPackaged) app.setAppUserModelId(ID_APPLI_WINDOWS);
     demarrerDeadlock(); // AVANT les messages : la page peut demander l'état de Deadlock dès son ouverture
     brancherMessagesAppli();
     brancherIcones();
