@@ -38,6 +38,14 @@ function date(d) {
   return tlv(0x17, Buffer.from(s, "ascii")); // UTCTime
 }
 
+// Numéro de série : 16 octets au hasard, le premier entre 0x01 et 0x7f. Un premier octet nul serait un zéro de tête
+// interdit en DER (OpenSSL refuse alors le certificat : « illegal padding », une fois sur 256).
+function numeroDeSerie() {
+  const octetsSerie = crypto.randomBytes(16);
+  octetsSerie[0] = (octetsSerie[0] & 0x7f) | 0x01;
+  return octetsSerie;
+}
+
 // --- Fabrication -----------------------------------------------------------------------------------
 function fabriquerCertificat(maintenant = new Date()) {
   const { privateKey, publicKey } = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
@@ -52,7 +60,7 @@ function fabriquerCertificat(maintenant = new Date()) {
   ));
   const aSigner = sequence(
     tlv(0xa0, entier(Buffer.from([2]))), // version 3
-    entier(crypto.randomBytes(16)), // numéro de série
+    entier(numeroDeSerie()),
     signatureEcdsaSha256,
     nom, // émetteur
     sequence(date(new Date(maintenant.getTime() - jour)), date(new Date(maintenant.getTime() + jour))),
