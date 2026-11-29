@@ -35,7 +35,7 @@ const { recupererMaitrise, creerSuiviMaitrise, mettreAJourSuivi, moyennesParCham
 const { surProbleme } = require("./fichiers.js"); // écriture sûre des fichiers de données
 const { migrerDonnees } = require("./migrations.js"); // version du format des fichiers de données
 const { creerMajAppli } = require("./maj-appli.js"); // mise à jour de l'appli (au lancement, puis en arrière-plan)
-const { brancherMessages, reponseErreur } = require("./messages.js"); // messages de la page et de la fenêtre du jeu
+const { brancherMessages, verrouillerNavigation, reponseErreur } = require("./messages.js"); // messages de la page et de la fenêtre du jeu
 const { creerDeadlock } = require("./deadlock.js"); // mode Deadlock : jeu lancé, historique et stats (deadlock-api.com)
 const { creerLecteurDeadlock } = require("./deadlock-api.js");
 const { creerDonneesDeadlock } = require("./deadlock-donnees.js");
@@ -808,6 +808,8 @@ if (!instanceUnique || estDemandeQuitter(process.argv)) {
     if (estDemandeQuitter(argv)) quitter(); // fermeture propre demandée de l'extérieur (une mise à jour prête s'installe)
     else if (!estDemarrageReduit(argv)) afficherFenetre();
   });
+
+  verrouillerNavigation(app); // avant toute fenêtre (même l'écran de mise à jour du lancement)
 
   app.whenReady().then(async () => {
     stockage = creerStockage({ dossier: app.getPath("userData") });

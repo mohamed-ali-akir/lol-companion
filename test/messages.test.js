@@ -293,3 +293,20 @@ test("mode Deadlock : état, onglets et réglages passent par deadlock.js ; hér
   assert.deepStrictEqual(await ipc.demander("deadlock:enregistrer", PAGE, { rang: 8 }), { ok: true, reglages: { rang: 8 } });
   assert.deepStrictEqual(journal.erreurs, [], "les erreurs prévues ne remplissent pas le journal");
 });
+
+test("navigation : chaque fenêtre créée refuse de changer de page et d'ouvrir une nouvelle fenêtre", () => {
+  const ecouteurs = {};
+  const fauxApp = { on: (nom, f) => (ecouteurs[nom] = f) };
+  M.verrouillerNavigation(fauxApp);
+  assert.strictEqual(typeof ecouteurs["web-contents-created"], "function");
+
+  const evenementsContenus = {};
+  let ouverture = null;
+  const contenus = { on: (nom, f) => (evenementsContenus[nom] = f), setWindowOpenHandler: (f) => (ouverture = f) };
+  ecouteurs["web-contents-created"]({}, contenus);
+
+  let bloque = false;
+  evenementsContenus["will-navigate"]({ preventDefault: () => (bloque = true) }, "https://exemple.invalid/");
+  assert.ok(bloque, "will-navigate doit être bloqué");
+  assert.deepStrictEqual(ouverture({ url: "https://exemple.invalid/" }), { action: "deny" });
+});
