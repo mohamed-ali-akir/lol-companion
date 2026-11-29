@@ -150,14 +150,25 @@ const VERIFICATIONS = [
   }],
 ];
 
+// Deuxième essai après une pause (audit, 29/11/2026) : la sonde échouait un jour sur deux à cause de pannes
+// passagères (codes 500 et 504, site qui ne répond pas, joueur du classement sans historique ce jour-là) et l'issue
+// d'alerte ne voulait plus rien dire. Un vrai changement de format échoue deux fois ; un 2e essai réussi est noté.
+const PAUSE_AVANT_NOUVEL_ESSAI_MS = Number(process.env.SONDE_PAUSE_MS || 30000);
+const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
 (async () => {
   let echecs = 0;
   for (const [nom, verifier] of VERIFICATIONS) {
     try {
       console.log(`OK     ${nom} : ${await verifier()}`);
-    } catch (erreur) {
-      echecs++;
-      console.log(`ÉCHEC  ${nom} : ${erreur.message}`);
+    } catch (premiere) {
+      await pause(PAUSE_AVANT_NOUVEL_ESSAI_MS);
+      try {
+        console.log(`OK     ${nom} : ${await verifier()} (2e essai ; 1er : ${premiere.message})`);
+      } catch (erreur) {
+        echecs++;
+        console.log(`ÉCHEC  ${nom} : ${erreur.message}`);
+      }
     }
   }
   console.log(echecs === 0 ? "\nToutes les sources répondent comme prévu." : `\n${echecs} source(s) à vérifier : l'appli risque d'afficher « indisponible ».`);

@@ -21,7 +21,7 @@ const { creerAcceptation, accepterReadyCheck, leagueAuPremierPlan } = require(".
 const { creerSelectionAuto, effectuerAction, lireChampionsAutorises } = require("./selection.js");
 const { lireRecommandations, appliquerPage, monChampion } = require("./runes.js");
 const { creerLecteurArammayhem } = require("./arammayhem.js");
-const { creerSondage, etatPreparation } = require("./sondage.js");
+const { creerSondage, etatPreparation, decisionChienDeGarde } = require("./sondage.js");
 const { creerJournal } = require("./journal.js");
 const { creerBuildAuto, lirePartie, appliquerSet, remettreSets, appliquerSorts } = require("./build.js");
 const { creerSauvegardeSets } = require("./sauvegarde-sets.js"); // tes sets, copiés avant d'être retirés du client
@@ -35,7 +35,7 @@ const { recupererMaitrise, creerSuiviMaitrise, mettreAJourSuivi, moyennesParCham
 const { surProbleme } = require("./fichiers.js"); // écriture sûre des fichiers de données
 const { migrerDonnees } = require("./migrations.js"); // version du format des fichiers de données
 const { creerMajAppli } = require("./maj-appli.js"); // mise à jour de l'appli (au lancement, puis en arrière-plan)
-const { brancherMessages, reponseErreur } = require("./messages.js"); // messages de la page et de la fenêtre du jeu
+const { brancherMessages, verrouillerNavigation, reponseErreur } = require("./messages.js"); // messages de la page et de la fenêtre du jeu
 const { creerDeadlock } = require("./deadlock.js"); // mode Deadlock : jeu lancé, historique et stats (deadlock-api.com)
 const { creerLecteurDeadlock } = require("./deadlock-api.js");
 const { creerDonneesDeadlock } = require("./deadlock-donnees.js");
@@ -53,7 +53,13 @@ const {
   texteClientDetecte,
   modeleMenuIcone,
   modeleMenuMac,
+  dossierDonneesImpose,
 } = require("./arriere-plan.js");
+
+// Dossier des réglages fixé AVANT tout usage (verrou « une seule copie », stockage, journal) : le « name » de
+// package.json a changé, mais les données des installations existantes restent où elles sont (arriere-plan.js).
+const dossierDonnees = dossierDonneesImpose({ actuel: app.getPath("userData"), appData: app.getPath("appData"), nomAppli: app.getName(), joindre: path.join });
+if (dossierDonnees) app.setPath("userData", dossierDonnees);
 
 let stockage; // créé quand l'appli est prête (app.getPath en a besoin)
 let progression; // historique de progression (progression.json), créé au même moment
@@ -566,18 +572,19 @@ function publierEtatAppli() {
 /**
  * Chien de garde (toutes les 5 s) : si le client répond au sondage mais que la connexion en direct est absente,
  * ou qu'elle n'a pas transmis le dernier changement de phase, depuis plus de 15 s, on la refait.
+ * La décision est dans sondage.js (decisionChienDeGarde, testée) ; ici, on garde l'état et on agit.
  */
 function surveillerConnexionDirecte() {
-  const s = sondage ? sondage.etat() : etatClient;
-  const sourde = s.clientRepond && (!clientConnecte || (s.phase && phaseDirecte !== null && phaseDirecte !== s.phase));
-  if (!sourde) {
-    sourdDepuis = null;
-    return;
-  }
-  if (sourdDepuis === null) sourdDepuis = Date.now();
-  if (Date.now() - sourdDepuis < 15000) return;
-  noter("Chien de garde : connexion en direct", clientConnecte ? `muette (phase ${phaseDirecte} au lieu de ${s.phase})` : "absente", "-> reconnexion");
-  sourdDepuis = Date.now();
+  const decision = decisionChienDeGarde({
+    etat: sondage ? sondage.etat() : etatClient,
+    directConnecte: clientConnecte,
+    phaseDirecte,
+    sourdDepuis,
+    maintenant: Date.now(),
+  });
+  sourdDepuis = decision.sourdDepuis;
+  if (!decision.reconnecter) return;
+  noter("Chien de garde : connexion en direct", decision.motif, "-> reconnexion");
   phaseDirecte = null;
   surveillance.reconnecter();
 }
@@ -807,6 +814,8 @@ if (!instanceUnique || estDemandeQuitter(process.argv)) {
     if (estDemandeQuitter(argv)) quitter(); // fermeture propre demandée de l'extérieur (une mise à jour prête s'installe)
     else if (!estDemarrageReduit(argv)) afficherFenetre();
   });
+
+  verrouillerNavigation(app); // avant toute fenêtre (même l'écran de mise à jour du lancement)
 
   app.whenReady().then(async () => {
     stockage = creerStockage({ dossier: app.getPath("userData") });

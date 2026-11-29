@@ -35,7 +35,7 @@ async function fauxClient(repondre) {
     reponse.end(JSON.stringify(body));
   });
   await new Promise((ok) => serveur.listen(0, "127.0.0.1", ok));
-  return { port: serveur.address().port, requetes, fermer: () => new Promise((ok) => serveur.close(ok)) };
+  return { port: serveur.address().port, requetes, serveur, fermer: () => new Promise((ok) => serveur.close(ok)) };
 }
 
 const MOT_DE_PASSE = "motDePasseDeTest";
@@ -106,6 +106,23 @@ test("client lancé : niveau et progression récupérés (Basic riot:motDePasse)
     assert.strictEqual(client.requetes[0].url, "/lol-summoner/v1/current-summoner");
     assert.strictEqual(client.requetes[0].auth, AUTH_ATTENDUE);
   } finally {
+    await client.fermer();
+  }
+});
+
+test("appels répétés au client : une seule connexion TLS réutilisée (sondage toutes les secondes)", async () => {
+  const { appelerClient } = require("../lcu.js");
+  const client = await fauxClient(commeLeVraiClient);
+  let connexions = 0;
+  client.serveur.on("secureConnection", () => connexions++);
+  try {
+    for (let i = 0; i < 3; i++) {
+      const { status } = await appelerClient({ port: client.port, motDePasse: MOT_DE_PASSE }, "/lol-summoner/v1/current-summoner");
+      assert.strictEqual(status, 200);
+    }
+    assert.strictEqual(connexions, 1, "un agent neuf par appel refaisait une poignée de main TLS à chaque fois");
+  } finally {
+    client.serveur.closeAllConnections();
     await client.fermer();
   }
 });

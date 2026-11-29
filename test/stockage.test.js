@@ -26,6 +26,17 @@ test("dossier du jeu : défaut, changement, retour au défaut", () => {
   assert.strictEqual(stockage.dossierJeu(), DOSSIER_JEU_PAR_DEFAUT);
 });
 
+test("dossier du jeu : un chemin réseau ou spécial de Windows est refusé, et ignoré s'il était déjà enregistré", () => {
+  const { dossier, stockage } = nouveauStockage();
+  for (const chemin of ["\\\\serveur\\partage\\League of Legends", "//serveur/partage/LoL", "\\\\?\\C:\\Riot Games", "\\\\.\\pipe\\x"]) {
+    assert.throws(() => stockage.enregistrerDossierJeu(chemin), /dossier réseau/, chemin);
+  }
+  assert.strictEqual(stockage.dossierJeu(), DOSSIER_JEU_PAR_DEFAUT);
+  // Réglage écrit par une ancienne version : on revient au dossier par défaut au lieu de lire sur le réseau.
+  fs.writeFileSync(path.join(dossier, "config.json"), JSON.stringify({ dossierJeu: "\\\\serveur\\partage\\LoL" }));
+  assert.strictEqual(creerStockage({ dossier }).dossierJeu(), DOSSIER_JEU_PAR_DEFAUT);
+});
+
 test("fichier de réglages abîmé -> réglages par défaut, sans planter", () => {
   const { stockage, dossier } = nouveauStockage();
   fs.writeFileSync(path.join(dossier, "config.json"), "{ pas du json");

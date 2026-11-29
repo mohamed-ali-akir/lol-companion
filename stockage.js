@@ -80,13 +80,22 @@ function creerStockage({ dossier, plateforme = process.platform }) {
     return true;
   }
 
+  // Chemin réseau (\\serveur\partage, //serveur/partage) ou chemin spécial de Windows (\\?\, \\.\) : refusé
+  // (audit, 29/11/2026). L'appli lit le lockfile de ce dossier toutes les secondes ; sous Windows, lire un chemin
+  // réseau envoie automatiquement l'identité de la session au serveur visé. League s'installe sur un disque local.
+  const estCheminReseau = (texte) => /^[\\/]{2}/.test(texte);
+
   function dossierJeu() {
-    return lire().dossierJeu || DOSSIER_JEU_PAR_DEFAUT;
+    const enregistre = lire().dossierJeu;
+    return enregistre && !estCheminReseau(enregistre) ? enregistre : DOSSIER_JEU_PAR_DEFAUT;
   }
 
   function enregistrerDossierJeu(dossierDuJeu) {
     const texte = String(dossierDuJeu || "").trim();
     if (!texte) return modifier({ dossierJeu: undefined }); // vide = revenir au dossier par défaut
+    if (estCheminReseau(texte)) {
+      throw new ErreurStockage("Le dossier du jeu doit être sur ce PC (un dossier réseau n'est pas accepté).");
+    }
     if (!path.win32.isAbsolute(texte) && !path.isAbsolute(texte)) {
       throw new ErreurStockage(`Indique un chemin complet, par exemple ${EXEMPLES_DOSSIER_JEU[plateforme] || EXEMPLES_DOSSIER_JEU.win32}.`);
     }

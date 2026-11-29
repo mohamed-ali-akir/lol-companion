@@ -18,6 +18,10 @@ const CARTE_FAILLE = 11;
 const PORT_JEU = 2999;
 const DELAI_MAX_MS = 2000;
 
+// Même règle que lcu.js : certificat de Riot accepté UNIQUEMENT dans cet agent, UNIQUEMENT pour 127.0.0.1.
+// Un seul agent pour le module, connexion gardée ouverte : le suivi des sorts lit le jeu toutes les secondes.
+const agentLocal = new https.Agent({ rejectUnauthorized: false, keepAlive: true });
+
 // --- Fonctions pures (testées) ---------------------------------------------------------------
 
 /** La partie en cours (/lol-gameflow/v1/session) est-elle sur la Faille de l'invocateur ? (ARAM : carte 12) */
@@ -77,8 +81,6 @@ function lireDonneesJeu(donnees) {
 
 /** État de la partie : { tempsS, evenements, joueurs, actif }, ou null (pas de partie, chargement, réponse illisible). */
 function lireJeu({ port = PORT_JEU } = {}) {
-  // Même règle que lcu.js : certificat de Riot accepté UNIQUEMENT dans cet agent, UNIQUEMENT pour 127.0.0.1.
-  const agentLocal = new https.Agent({ rejectUnauthorized: false });
   return new Promise((resoudre) => {
     const requete = https.get(
       { host: "127.0.0.1", port, path: "/liveclientdata/allgamedata", agent: agentLocal, timeout: DELAI_MAX_MS },
