@@ -206,6 +206,14 @@ function modeleMenuMac(nomAppli = "LoL Companion") {
 const DOSSIER_DONNEES = "lol-level-calculator";
 
 /**
+ * Identifiant de l'appli pour Windows (AppUserModelId) : nom et icône dans les notifications. Il doit être le même que
+ * « build.appId » de package.json, que l'installateur donne au raccourci. On ne peut pas le lire là-bas pendant que
+ * l'appli tourne : electron-builder retire « build » du package.json qu'il met dans l'appli installée. Un test
+ * (test/arriere-plan.test.js) vérifie que les deux restent identiques.
+ */
+const ID_APPLI_WINDOWS = "com.lolcalculator.app";
+
+/**
  * Dossier des données à imposer à Electron, ou null s'il ne faut rien changer.
  * actuel = app.getPath("userData"), appData = app.getPath("appData"), nomAppli = app.getName().
  * On ne remplace que le dossier PAR DÉFAUT d'Electron (appData + nom de l'appli) : un dossier déjà choisi ailleurs
@@ -219,6 +227,7 @@ function dossierDonneesImpose({ actuel, appData, nomAppli, joindre }) {
 
 module.exports = {
   DOSSIER_DONNEES,
+  ID_APPLI_WINDOWS,
   dossierDonneesImpose,
   ARGUMENT_REDUIT,
   ARGUMENT_QUITTER,
