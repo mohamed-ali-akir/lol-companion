@@ -58,7 +58,8 @@ jobs:
         run: >-
           gh release create "$env:TAG" --draft --title "LoL Companion $env:TAG"
           --notes "Windows : télécharge LoL-Companion-Setup-*.exe ci-dessous (les applis déjà installées se mettent à jour toutes seules).
-          Mac (bêta) : LoL-Companion-*-mac.dmg, voir la section Mac du README pour l'installer."
+          Mac (bêta) : LoL-Companion-*-mac.dmg, pour l'installer voir la section Mac de
+          https://github.com/$env:GITHUB_REPOSITORY/blob/main/docs/installation.md"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
