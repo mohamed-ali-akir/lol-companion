@@ -309,3 +309,12 @@ test("ponts : chaque canal a son récepteur dans le processus principal, et chaq
   assert.deepStrictEqual([...envoyes].filter((c) => !ecoutes.has(c)), [], "messages envoyés par main.js que personne n'écoute");
   assert.deepStrictEqual([...ecoutes].filter((c) => !envoyes.has(c)), [], "messages écoutés par la page que main.js n'envoie jamais");
 });
+
+test("page : aucun innerHTML, outerHTML ni insertAdjacentHTML (textes posés avec textContent)", () => {
+  for (const page of Object.values(PAGES)) {
+    for (const script of page.scripts) {
+      const code = lire(script).replace(/\/\/.*$/gm, ""); // les commentaires peuvent en parler
+      assert.ok(!/\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML\s*\(/.test(code), `${script} : HTML écrit depuis le code`);
+    }
+  }
+});
