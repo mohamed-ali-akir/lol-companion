@@ -30,6 +30,49 @@ test("workflows GitHub : YAML valide, avec leurs déclencheurs et leurs jobs", {
   assert.strictEqual(publier.jobs.mac.needs, "publier", "le .dmg après la Release créée par le job Windows");
 });
 
+// --- Sûreté des workflows (audit, 29/11/2026) ----------------------------------------------------------
+// publier.yml fabrique ce que les applis installées téléchargent toutes seules : une action déplacée, un jeton trop
+// large ou une publication lancée hors étiquette arrivent directement chez les utilisateurs.
+
+test("workflows : chaque action est épinglée par empreinte SHA (jamais une étiquette « v7 » déplaçable)", { skip: !yaml && "js-yaml absent" }, () => {
+  for (const fichier of fs.readdirSync(DOSSIER).filter((f) => f.endsWith(".yml"))) {
+    const workflow = yaml.load(fs.readFileSync(path.join(DOSSIER, fichier), "utf8"));
+    for (const [nom, job] of Object.entries(workflow.jobs)) {
+      for (const etape of (job.steps || []).filter((e) => e.uses)) {
+        assert.match(etape.uses, /^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/, `${fichier} / ${nom} : ${etape.uses} doit être épinglée par SHA`);
+      }
+    }
+  }
+});
+
+test("publier.yml : lecture seule par défaut, écriture demandée job par job", { skip: !yaml && "js-yaml absent" }, () => {
+  const publier = yaml.load(fs.readFileSync(path.join(DOSSIER, "publier.yml"), "utf8"));
+  assert.deepStrictEqual(publier.permissions, { contents: "read" });
+  for (const [nom, job] of Object.entries(publier.jobs)) {
+    assert.deepStrictEqual(job.permissions, { contents: "write" }, `${nom} : permissions du job attendues`);
+  }
+});
+
+test("publier.yml : rien n'est publié sans étiquette, ni avec une étiquette qui ne suit pas package.json", { skip: !yaml && "js-yaml absent" }, () => {
+  const publier = yaml.load(fs.readFileSync(path.join(DOSSIER, "publier.yml"), "utf8"));
+  const etapes = Object.values(publier.jobs).flatMap((job) => job.steps || []);
+  const publient = etapes.filter((e) => /--publish always|gh release (create|edit)/.test(String(e.run || "")));
+  assert.ok(publient.length >= 3, "création, dépôt Windows, dépôt Mac et publication attendus");
+  for (const [nom, job] of Object.entries(publier.jobs)) {
+    for (const etape of (job.steps || []).filter((e) => publient.includes(e))) {
+      const garde = `${job.if || ""} ${etape.if || ""}`;
+      assert.match(garde, /github\.ref_type == 'tag'/, `${nom} / ${etape.name || etape.run} : publication sans garde sur l'étiquette`);
+    }
+  }
+  // Le nom de l'étiquette passe par l'environnement, jamais collé dans une commande.
+  for (const etape of etapes) {
+    assert.ok(!String(etape.run || "").includes("${{"), `${etape.name || etape.run} : expression collée dans la commande`);
+  }
+  const verif = publier.jobs.publier.steps.findIndex((e) => /package\.json/.test(String(e.run || "")) && /TAG/.test(String(e.run || "")));
+  const creation = publier.jobs.publier.steps.findIndex((e) => /gh release create/.test(String(e.run || "")));
+  assert.ok(verif >= 0 && verif < creation, "l'étiquette doit être comparée à package.json avant de créer la Release");
+});
+
 // --- Version de Node : une seule source, .nvmrc (17/10/2026) ---------------------------------------
 // Avant, le PC de développement avait Node 26 et GitHub Node 24, écrit en dur dans chaque workflow : un code qui marche
 // d'un côté pouvait casser de l'autre. Maintenant, .nvmrc fixe la version, les workflows la lisent, et package.json
