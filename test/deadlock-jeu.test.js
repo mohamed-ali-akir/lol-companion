@@ -29,15 +29,16 @@ test("jeu lancé : lu dans la liste des programmes de Windows (et jamais ailleur
 });
 
 test("registre : valeur texte ou nombre (REG_DWORD en hexadécimal)", () => {
-  const sortie = "\r\nHKEY_CURRENT_USER\\Software\\Valve\\Steam\\ActiveProcess\r\n    ActiveUser    REG_DWORD    0x4b02f37d\r\n\r\n";
-  assert.strictEqual(J.valeurRegistre(sortie, "ActiveUser"), 0x4b02f37d);
+  const sortie = "\r\nHKEY_CURRENT_USER\\Software\\Valve\\Steam\\ActiveProcess\r\n    ActiveUser    REG_DWORD    0x05f5e100\r\n\r\n";
+  assert.strictEqual(J.valeurRegistre(sortie, "ActiveUser"), 0x05f5e100);
   assert.strictEqual(J.valeurRegistre("    SteamPath    REG_SZ    c:/program files (x86)/steam\r\n", "steampath"), "c:/program files (x86)/steam");
   assert.strictEqual(J.valeurRegistre(sortie, "Autre"), null);
   assert.strictEqual(J.valeurRegistre(null, "ActiveUser"), null);
 });
 
+// Numéros Steam de ces tests : inventés et ronds (compte 100000000), pas ceux d'un vrai joueur.
 test("compte Steam : SteamID64 -> numéro du compte de l'API", () => {
-  assert.strictEqual(J.numeroDuCompte("76561198003040237"), 42774509);
+  assert.strictEqual(J.numeroDuCompte("76561198060265728"), 100000000);
   assert.strictEqual(J.numeroDuCompte("76561197960265728"), null, "numéro 0 : pas un compte");
   assert.strictEqual(J.numeroDuCompte("123"), null);
   assert.strictEqual(J.numeroDuCompte(undefined), null);
@@ -46,7 +47,7 @@ test("compte Steam : SteamID64 -> numéro du compte de l'API", () => {
 // loginusers.vdf (format de Valve), deux comptes sur ce PC
 const LOGINUSERS = `"users"
 {
-	"76561198003040237"
+	"76561198060265728"
 	{
 		"AccountName"		"compte1"
 		"PersonaName"		"Ancien"
@@ -66,7 +67,7 @@ const LOGINUSERS = `"users"
 test("loginusers.vdf : comptes de ce PC, le plus récent repéré, bloc abîmé ignoré", () => {
   const comptes = J.comptesDepuisLoginusers(LOGINUSERS);
   assert.deepStrictEqual(comptes, [
-    { accountId: 42774509, pseudo: "Ancien", recent: false, horodatage: 1700000000 },
+    { accountId: 100000000, pseudo: "Ancien", recent: false, horodatage: 1700000000 },
     { accountId: 139734272, pseudo: "Joueur", recent: true, horodatage: 1790000000 },
   ]);
   assert.deepStrictEqual(J.comptesDepuisLoginusers("abîmé"), []);
@@ -83,7 +84,7 @@ test("compte Steam du PC : le compte connecté d'abord (registre), sinon le dern
     fichiers.push(f);
     return LOGINUSERS;
   };
-  assert.deepStrictEqual(await J.compteSteam({ plateforme: "win32", lancer: lancer(42774509), lireFichier }), { accountId: 42774509, pseudo: "Ancien" });
+  assert.deepStrictEqual(await J.compteSteam({ plateforme: "win32", lancer: lancer(100000000), lireFichier }), { accountId: 100000000, pseudo: "Ancien" });
   assert.strictEqual(fichiers[0], path.normalize("D:/Steam/config/loginusers.vdf"));
   assert.deepStrictEqual(await J.compteSteam({ plateforme: "win32", lancer: lancer(0), lireFichier }), { accountId: 139734272, pseudo: "Joueur" }, "Steam fermé : le dernier compte");
   assert.deepStrictEqual(await J.compteSteam({ plateforme: "win32", lancer: lancer(7), lireFichier }), { accountId: 7, pseudo: null }, "connecté mais absent du fichier");
