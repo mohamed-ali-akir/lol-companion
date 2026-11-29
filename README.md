@@ -74,7 +74,7 @@ Une capture de chaque onglet et le détail de chaque fonction : [docs/fonctionna
 
 | Couche | Outil | Version |
 |---|---|---|
-| Appli de bureau | Electron | 44.9.0 |
+| Appli de bureau | Electron | 44.11.6 |
 | Exécution et tests | Node.js (`node:test`, sans framework de test) | 24 ou plus (`.nvmrc`) |
 | Interface | HTML, CSS et JavaScript sans framework, graphiques SVG dessinés à la main | — |
 | Connexion en direct au client | ws | 8.22 |
