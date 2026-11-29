@@ -169,3 +169,11 @@ test("dossier des données : toujours « lol-level-calculator » (name renommé 
   assert.strictEqual(A.dossierDonneesImpose({ actuel: joindre(appData, "lol-level-calculator"), appData, nomAppli: "lol-level-calculator", joindre }), null);
   assert.strictEqual(A.dossierDonneesImpose({ actuel: "C:\\Temp\\essai\\reglages", appData, nomAppli: "lol-companion", joindre }), null);
 });
+
+test("identifiant Windows de l'appli (notifications) : toujours celui de build.appId, jamais écrit en dur dans main.js", () => {
+  const paquet = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8"));
+  assert.strictEqual(A.ID_APPLI_WINDOWS, paquet.build.appId);
+  const main = fs.readFileSync(path.join(__dirname, "..", "main.js"), "utf8");
+  assert.ok(main.includes("app.setAppUserModelId(ID_APPLI_WINDOWS)"));
+  assert.ok(!main.includes(`"${paquet.build.appId}"`), "main.js doit passer par ID_APPLI_WINDOWS (arriere-plan.js)");
+});
