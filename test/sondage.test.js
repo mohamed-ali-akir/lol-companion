@@ -51,6 +51,26 @@ test("bandeau : rien si League est fermé ou si tout est prêt ; un message clai
   assert.deepStrictEqual(S.etatPreparation({ clientLance: true, clientRepond: true, directConnecte: true }), { pret: true, message: null });
 });
 
+test("chien de garde : connexion en direct absente ou muette plus de 15 s -> reconnexion, une fois par période", () => {
+  const repond = { clientLance: true, clientRepond: true, phase: "Lobby" };
+  const decider = (entree) => S.decisionChienDeGarde({ directConnecte: true, phaseDirecte: "Lobby", sourdDepuis: null, ...entree });
+  // Tout va bien, ou League ne répond pas : rien, et le compteur repart de zéro.
+  assert.deepStrictEqual(decider({ etat: repond, sourdDepuis: 123, maintenant: 99999 }), { sourdDepuis: null, reconnecter: false, motif: null });
+  assert.strictEqual(decider({ etat: { ...repond, clientRepond: false }, directConnecte: false, maintenant: 0 }).reconnecter, false);
+  // Connexion absente : on note le début, on attend 15 s, puis on reconnecte et on repart pour 15 s.
+  let d = decider({ etat: repond, directConnecte: false, maintenant: 1000 });
+  assert.deepStrictEqual(d, { sourdDepuis: 1000, reconnecter: false, motif: null });
+  d = decider({ etat: repond, directConnecte: false, sourdDepuis: d.sourdDepuis, maintenant: 1000 + S.DELAI_SURDITE_MS - 1 });
+  assert.strictEqual(d.reconnecter, false);
+  d = decider({ etat: repond, directConnecte: false, sourdDepuis: d.sourdDepuis, maintenant: 1000 + S.DELAI_SURDITE_MS });
+  assert.deepStrictEqual(d, { sourdDepuis: 1000 + S.DELAI_SURDITE_MS, reconnecter: true, motif: "absente" });
+  // Connexion muette : elle n'a pas transmis le passage en file.
+  d = decider({ etat: { ...repond, phase: "Matchmaking" }, sourdDepuis: 0, maintenant: S.DELAI_SURDITE_MS });
+  assert.deepStrictEqual(d, { sourdDepuis: S.DELAI_SURDITE_MS, reconnecter: true, motif: "muette (phase Lobby au lieu de Matchmaking)" });
+  // Juste après une reconnexion (phaseDirecte inconnue) : on ne la juge pas muette.
+  assert.strictEqual(decider({ etat: { ...repond, phase: "Matchmaking" }, phaseDirecte: null, sourdDepuis: 0, maintenant: 60000 }).reconnecter, false);
+});
+
 test("sondage : sans connexion en direct, la partie trouvée est quand même ACCEPTÉE (le cas d'après un redémarrage)", async () => {
   const client = await fauxClient();
   const acceptation = A.creerAcceptation({ reglages: () => ({ actif: true, delaiSecondes: 0 }), accepter: () => A.accepterReadyCheck(client.dossier) });
