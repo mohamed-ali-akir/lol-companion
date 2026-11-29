@@ -386,8 +386,9 @@ Depuis Electron 42, `npm install` ne télécharge plus Electron : il se téléch
 (environ 100 Mo, une seule fois).
 
 **Dépannage (Windows)** : si `npm start` dit qu'Electron n'est pas installé correctement, lance
-`.\reparer-electron.ps1` dans PowerShell. Il décompresse Electron avec l'outil `tar` de Windows (contourne un bug de
-décompression rencontré avec certaines versions récentes de Node.js), puis relance les tests.
+`.\outils\reparer-electron.ps1` dans PowerShell. Il vérifie l'empreinte SHA-256 du zip d'Electron, le décompresse avec
+l'outil `tar` de Windows (contourne un bug de décompression rencontré avec certaines versions récentes de Node.js), puis
+relance les tests.
 
 | Commande | Rôle |
 |---|---|
@@ -883,7 +884,7 @@ lol-level-calculator/
 ├── runes.js           # Runes : page « LoL Companion », runes recommandées par Riot (secours)
 ├── arriere-plan.js    # Arrière-plan : la croix, le démarrage de Windows, le menu de l'icône (fonctions pures)
 ├── assets/            # Icône de l'appli (icon.ico, icon.png, tray.png) : fenêtre, zone de notification, installateur
-├── reparer-electron.ps1 # Dépannage de l'installation d'Electron sous Windows (voir Installation)
+├── outils/reparer-electron.ps1 # Dépannage de l'installation d'Electron sous Windows (voir Installation)
 ├── outils/essai-complet.js # Essai de bout en bout sur un faux client (npm run essai) ; refait aussi les captures du README
 ├── outils/sonde.js    # Sonde des sites lus par l'appli (npm run sonde, et chaque jour sur GitHub)
 ├── deadlock.js        # Mode Deadlock : le service (jeu lancé, historique, héros, build, envoi des parties) (testé)
