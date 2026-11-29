@@ -244,4 +244,18 @@ function brancherMessages(ipcMain, services) {
   });
 }
 
-module.exports = { brancherMessages, reponseErreur, lireDemandeBuild, listeChampions };
+/**
+ * Navigation verrouillée pour TOUTES les fenêtres de l'appli (page, fenêtre du jeu, écran de mise à jour).
+ * Recommandation de sécurité d'Electron : nos pages sont des fichiers locaux qui ne changent jamais d'adresse.
+ * Un lien ou un script qui tenterait d'ouvrir une autre page (will-navigate) ou une nouvelle fenêtre est bloqué ;
+ * les liens vers Internet passent par shell.openExternal (navigateur du système), jamais par une fenêtre de l'appli.
+ * app : l'app d'Electron (ou un faux pour les tests).
+ */
+function verrouillerNavigation(app) {
+  app.on("web-contents-created", (_evenement, contenus) => {
+    contenus.on("will-navigate", (evenement) => evenement.preventDefault());
+    contenus.setWindowOpenHandler(() => ({ action: "deny" }));
+  });
+}
+
+module.exports = { brancherMessages, verrouillerNavigation, reponseErreur, lireDemandeBuild, listeChampions };
