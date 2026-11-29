@@ -22,6 +22,14 @@ const path = require("path");
 const HOTE_LOCAL = "127.0.0.1";
 const DELAI_MAX_MS = 5000;
 
+// Le client utilise un certificat "auto-signé", que Node refuse par défaut.
+// On l'accepte UNIQUEMENT dans cet agent, utilisé UNIQUEMENT pour 127.0.0.1 :
+// le reste de l'appli (dont les appels à Riot sur Internet) garde la vérification normale.
+// Un SEUL agent pour tout le module, qui garde la connexion ouverte (keepAlive) : le sondage interroge le client
+// toutes les secondes, et un agent neuf à chaque appel refaisait à chaque fois une connexion et une poignée de main
+// TLS complètes (audit, 29/11/2026).
+const agentLocal = new https.Agent({ rejectUnauthorized: false, keepAlive: true });
+
 // Routes de l'API locale du client.
 const ROUTE_COMPTE = "/lol-summoner/v1/current-summoner";
 const ROUTE_HISTORIQUE = "/lol-match-history/v1/products/lol/current-summoner/matches";
@@ -112,10 +120,6 @@ function lireLockfile(dossierJeu) {
  */
 function appelerClient({ port, motDePasse }, route, { methode = "GET", corps } = {}) {
   const contenu = corps === undefined ? null : Buffer.from(JSON.stringify(corps));
-  // Le client utilise un certificat "auto-signé", que Node refuse par défaut.
-  // On l'accepte UNIQUEMENT dans cet agent, utilisé UNIQUEMENT pour 127.0.0.1 :
-  // le reste de l'appli (dont les appels à Riot sur Internet) garde la vérification normale.
-  const agentLocal = new https.Agent({ rejectUnauthorized: false });
   const identifiants = Buffer.from(`riot:${motDePasse}`).toString("base64");
 
   return new Promise((resoudre, rejeter) => {

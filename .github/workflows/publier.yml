@@ -11,15 +11,23 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
+# Par défaut, lecture seule : chaque job qui écrit dans les Releases le demande lui-même (audit, 29/11/2026).
 permissions:
-  contents: write # créer la Release et y déposer les fichiers
+  contents: read
 
 jobs:
   publier:
     runs-on: windows-latest
+    permissions:
+      contents: write # créer la Release et y déposer les fichiers
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      # Actions épinglées par empreinte (SHA) : une étiquette « v7 » peut être déplacée, une empreinte non.
+      # persist-credentials: false : le jeton n'est pas laissé dans .git pour les scripts de npm ci ;
+      # gh et electron-builder reçoivent le leur par GH_TOKEN.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -30,19 +38,41 @@ jobs:
       # En BROUILLON : invisible tant que les fichiers ne sont pas tous déposés (vu le 17/10/2026 : pendant la
       # fabrication de la v1.3.1, les applis trouvaient la Release sans latest.yml et affichaient une erreur).
       # Le job « rendre-publique », à la fin, la publie.
+      # electron-builder dépose ses fichiers dans la Release « v » + version de package.json : si l'étiquette ne
+      # correspond pas, il viserait une autre Release et « rendre-publique » publierait une Release vide (sans
+      # latest.yml, donc mise à jour en erreur chez les utilisateurs). On s'arrête avant de rien créer.
+      - name: Vérifier que l'étiquette suit package.json
+        if: github.ref_type == 'tag'
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($env:TAG -ne "v$version") {
+            Write-Error "Étiquette $env:TAG, mais package.json annonce la version $version : rien n'est publié."
+            exit 1
+          }
+        env:
+          TAG: ${{ github.ref_name }}
       - name: Créer la Release
         if: github.ref_type == 'tag'
         # Bloc « >- » : le texte peut contenir « : » (sinon YAML le prend pour une clé, vu le 16/10/2026).
+        # Le nom de l'étiquette passe par une variable d'environnement, jamais collé dans la commande.
         run: >-
-          gh release create "${{ github.ref_name }}" --draft --title "LoL Companion ${{ github.ref_name }}"
+          gh release create "$env:TAG" --draft --title "LoL Companion $env:TAG"
           --notes "Windows : télécharge LoL-Companion-Setup-*.exe ci-dessous (les applis déjà installées se mettent à jour toutes seules).
           Mac (bêta) : LoL-Companion-*-mac.dmg, voir la section Mac du README pour l'installer."
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+      # Publication SEULEMENT pour une étiquette (audit, 29/11/2026) : lancé à la main depuis une branche, l'ancien
+      # workflow publiait directement une Release non brouillon, sans le .dmg et sans passer par « rendre-publique ».
       - name: Fabriquer et publier l'installateur
+        if: github.ref_type == 'tag'
         run: npx electron-builder --win --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Lancé à la main depuis une branche : essai de fabrication, rien n'est envoyé.
+      - name: Fabriquer l'installateur sans le publier (essai)
+        if: github.ref_type != 'tag'
+        run: npx electron-builder --win --publish never
 
   # Version Mac (bêta) : APRÈS le job Windows, qui a déjà créé la Release (sinon electron-builder en créerait une
   # deuxième, comme pour la v1.1.0). Un .dmg ne se fabrique que sur un Mac. Pas de signature Apple : l'appli Mac ne
@@ -51,9 +81,13 @@ jobs:
     needs: publier
     if: github.ref_type == 'tag'
     runs-on: macos-latest
+    permissions:
+      contents: write # déposer le .dmg dans la Release
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -69,8 +103,11 @@ jobs:
     needs: [publier, mac]
     if: always() && needs.publier.result == 'success' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # sortir la Release du brouillon
     steps:
       - name: Publier la Release
-        run: gh release edit "${{ github.ref_name }}" --repo "${{ github.repository }}" --draft=false --latest
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}

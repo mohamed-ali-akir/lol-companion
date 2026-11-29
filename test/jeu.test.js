@@ -44,8 +44,24 @@ test("mon équipe : retrouvée par le Riot ID du joueur de ce PC", () => {
 async function fauxJeu(repondre) {
   const serveur = https.createServer(certificat, repondre);
   await new Promise((ok) => serveur.listen(0, "127.0.0.1", ok));
-  return { port: serveur.address().port, fermer: () => new Promise((ok) => serveur.close(ok)) };
+  return { port: serveur.address().port, serveur, fermer: () => new Promise((ok) => serveur.close(ok)) };
 }
+
+test("lectures répétées du jeu : une seule connexion TLS réutilisée (suivi des sorts toutes les secondes)", async () => {
+  let connexions = 0;
+  const jeu = await fauxJeu((_q, reponse) => {
+    reponse.writeHead(200, { "Content-Type": "application/json" });
+    reponse.end(JSON.stringify({ gameData: { gameTime: 10 } }));
+  });
+  jeu.serveur.on("secureConnection", () => connexions++);
+  try {
+    for (let i = 0; i < 3; i++) assert.strictEqual((await J.lireJeu({ port: jeu.port })).tempsS, 10);
+    assert.strictEqual(connexions, 1);
+  } finally {
+    jeu.serveur.closeAllConnections();
+    await jeu.fermer();
+  }
+});
 
 test("lecture : /liveclientdata/allgamedata -> temps, événements, joueurs, moi ; null si pas de partie ou illisible", async () => {
   const chemins = [];

@@ -149,3 +149,23 @@ test("--quitter : demande de fermeture propre de l'appli déjà ouverte (pas une
   assert.strictEqual(A.estDemandeQuitter(undefined), false);
   assert.strictEqual(A.estDemarrageReduit(["LoL Companion.exe", "--quitter"]), false, "jamais confondu avec le démarrage réduit");
 });
+
+test("dossier des données : toujours « lol-level-calculator » (name renommé en lol-companion), sauf dossier déjà choisi", () => {
+  const paquet = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8"));
+  assert.strictEqual(paquet.name, "lol-companion");
+  // Ce qui décide du dossier d'installation et de la mise à jour des applis installées ne bouge pas.
+  assert.strictEqual(paquet.build.appId, "com.lolcalculator.app");
+  assert.strictEqual(paquet.build.productName, "LoL Companion");
+  assert.strictEqual(A.DOSSIER_DONNEES, "lol-level-calculator");
+
+  const joindre = path.win32.join;
+  const appData = "C:\\Users\\moi\\AppData\\Roaming";
+  // Dossier par défaut d'Electron (appData + nouveau name) : on garde l'ancien dossier.
+  assert.strictEqual(
+    A.dossierDonneesImpose({ actuel: joindre(appData, "lol-companion"), appData, nomAppli: "lol-companion", joindre }),
+    joindre(appData, "lol-level-calculator")
+  );
+  // Déjà le bon dossier, ou dossier choisi ailleurs (essai de bout en bout) : rien à changer.
+  assert.strictEqual(A.dossierDonneesImpose({ actuel: joindre(appData, "lol-level-calculator"), appData, nomAppli: "lol-level-calculator", joindre }), null);
+  assert.strictEqual(A.dossierDonneesImpose({ actuel: "C:\\Temp\\essai\\reglages", appData, nomAppli: "lol-companion", joindre }), null);
+});

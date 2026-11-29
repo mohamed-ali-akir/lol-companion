@@ -52,6 +52,26 @@ function etatPreparation({ clientLance, clientRepond, directConnecte }) {
   return { pret: true, message: null };
 }
 
+// Au-delà de ce délai de surdité, le chien de garde refait la connexion en direct.
+const DELAI_SURDITE_MS = 15000;
+
+/**
+ * Chien de garde de la connexion en direct (décision seule, testée ; main.js l'appelle toutes les 5 s et agit).
+ * La connexion est « sourde » si le client répond au sondage mais qu'elle est absente, ou qu'elle n'a pas transmis
+ * le dernier changement de phase. Sourde depuis plus de 15 s : on la refait.
+ * Entrée : etat (vu par le sondage), directConnecte, phaseDirecte (dernière phase reçue en direct), sourdDepuis
+ * (valeur rendue au tour précédent), maintenant (ms).
+ * Sortie : { sourdDepuis, reconnecter, motif } : sourdDepuis est à garder pour le tour suivant.
+ */
+function decisionChienDeGarde({ etat, directConnecte, phaseDirecte, sourdDepuis, maintenant }) {
+  const sourde = etat.clientRepond && (!directConnecte || (etat.phase && phaseDirecte !== null && phaseDirecte !== etat.phase));
+  if (!sourde) return { sourdDepuis: null, reconnecter: false, motif: null };
+  const depuis = sourdDepuis === null ? maintenant : sourdDepuis;
+  if (maintenant - depuis < DELAI_SURDITE_MS) return { sourdDepuis: depuis, reconnecter: false, motif: null };
+  const motif = directConnecte ? `muette (phase ${phaseDirecte} au lieu de ${etat.phase})` : "absente";
+  return { sourdDepuis: maintenant, reconnecter: true, motif };
+}
+
 /**
  * Sondage du client. Les rappels sont appelés dans une bulle (une erreur ne casse pas le sondage) :
  *  - aEtat({ clientLance, clientRepond, phase }) : quand l'état change ;
@@ -151,4 +171,4 @@ function creerSondage({
   };
 }
 
-module.exports = { PHASES_FILE, processusVivantParDefaut, etatPreparation, creerSondage };
+module.exports = { PHASES_FILE, DELAI_SURDITE_MS, processusVivantParDefaut, etatPreparation, decisionChienDeGarde, creerSondage };

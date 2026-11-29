@@ -27,7 +27,15 @@ function creerCartesModes() {
     for (const [champ, libelle] of [["parties", "parties"], ["heures", "heures"], ["jours", "jours"]]) {
       const stat = document.createElement("div");
       stat.className = "stat";
-      stat.innerHTML = `<span class="stat-value" data-champ="${champ}">–</span><span class="stat-label">${libelle}</span>`;
+      // Éléments créés un par un, comme partout ailleurs dans la page (plus aucun innerHTML).
+      const valeur = document.createElement("span");
+      valeur.className = "stat-value";
+      valeur.dataset.champ = champ;
+      valeur.textContent = "–";
+      const etiquette = document.createElement("span");
+      etiquette.className = "stat-label";
+      etiquette.textContent = libelle;
+      stat.append(valeur, etiquette);
       stats.append(stat);
     }
 

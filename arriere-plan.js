@@ -196,7 +196,30 @@ function modeleMenuMac(nomAppli = "LoL Companion") {
   ];
 }
 
+/**
+ * Nom du dossier des réglages et des données (%APPDATA%\<nom> sous Windows, ~/Library/Application Support/<nom> sur Mac).
+ * Electron le déduit du « name » de package.json, qui s'appelait « lol-level-calculator » jusqu'à la 1.5.3. Le name
+ * est devenu « lol-companion » (audit, 29/11/2026) : main.js fixe ce dossier pour que les installations existantes
+ * gardent leurs réglages, leurs parties et leur progression (et que la protection « une seule copie » reste la même).
+ * Ne JAMAIS le changer sans migrer les fichiers.
+ */
+const DOSSIER_DONNEES = "lol-level-calculator";
+
+/**
+ * Dossier des données à imposer à Electron, ou null s'il ne faut rien changer.
+ * actuel = app.getPath("userData"), appData = app.getPath("appData"), nomAppli = app.getName().
+ * On ne remplace que le dossier PAR DÉFAUT d'Electron (appData + nom de l'appli) : un dossier déjà choisi ailleurs
+ * (outils/essai-complet.js prend un dossier temporaire) est respecté. joindre = path.join (modifiable pour les tests).
+ */
+function dossierDonneesImpose({ actuel, appData, nomAppli, joindre }) {
+  if (actuel !== joindre(appData, nomAppli)) return null;
+  const voulu = joindre(appData, DOSSIER_DONNEES);
+  return voulu === actuel ? null : voulu;
+}
+
 module.exports = {
+  DOSSIER_DONNEES,
+  dossierDonneesImpose,
   ARGUMENT_REDUIT,
   ARGUMENT_QUITTER,
   estDemandeQuitter,
