@@ -374,7 +374,8 @@ Lance le client League et connecte-toi : l'appli récupère tout automatiquement
 Change le dossier dans **Paramètres**.
 
 **Au quotidien, utilise l'appli installée** : `npm run build` crée `dist\LoL Companion Setup <version>.exe` ; une fois
-installée (dans `%LOCALAPPDATA%\Programs\lol-level-calculator`), c'est **elle seule** qui se lance au démarrage de
+installée (dans `%LOCALAPPDATA%\Programs\lol-companion` ; une installation faite avec la 1.5.3 ou avant reste dans
+`%LOCALAPPDATA%\Programs\lol-level-calculator`, les mises à jour ne la déplacent pas), c'est **elle seule** qui se lance au démarrage de
 Windows. Lancée depuis le projet (`npm start`, VS Code), l'appli ne s'inscrit jamais au démarrage de Windows (sinon
 deux versions se lançaient en même temps, et une ancienne pouvait prendre la place de la nouvelle) ; et si Windows la
 relance quand même toute seule (`--reduit`, par exemple en rouvrant les applis après un redémarrage), elle s'arrête
@@ -842,7 +843,7 @@ selon le niveau atteint.
 ## Structure du projet
 
 ```
-lol-level-calculator/
+lol-companion/
 ├── main.js            # Processus principal : fenêtre, surveillance, notifications ; branche les autres modules
 ├── messages.js        # Messages de la page et de la fenêtre du jeu (ipcMain) : origine vérifiée, erreurs notées
 ├── en-jeu.js          # Par-dessus le jeu : fenêtre transparente, stats des augments, chronos des sorts (branchement)
