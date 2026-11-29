@@ -2,7 +2,7 @@
  * Mode Deadlock : lecture de deadlock-api.com (27/10/2026)
  * ---------------------------------------------------------
  * Tourne dans le processus principal (Node). SEULE porte de l'appli vers https://api.deadlock-api.com (exception
- * Internet décidée par le propriétaire le 27/10/2026, CLAUDE.md). Mêmes règles que les autres sites (internet.js) :
+ * Internet décidée par le propriétaire le 27/10/2026, docs/securite.md). Mêmes règles que les autres sites (internet.js) :
  * User-Agent honnête, cache, délai maximal, certificats vérifiés normalement, messages d'erreur clairs.
  *
  * Pourquoi ce site : Deadlock n'a pas d'API officielle. deadlock-api.com est l'API gratuite de la communauté (code

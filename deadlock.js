@@ -9,8 +9,9 @@
  * main.js ne fait que le brancher (messages de la page, prévenir la page quand le jeu démarre ou s'arrête).
  * Testé sans Deadlock ni Internet (test/deadlock.test.js) : tout ce qui touche au PC ou au réseau est donné en paramètre.
  *
- * Ce que le mode Deadlock ne fait jamais (CLAUDE.md) : lire la mémoire du jeu, s'afficher par-dessus, modifier un
- * fichier du jeu, envoyer quoi que ce soit sans la case (sauf ton numéro de compte, pour lire TON historique).
+ * Ce que le mode Deadlock ne fait jamais (docs/securite.md) : lire la mémoire du jeu, s'afficher par-dessus, modifier
+ * un fichier du jeu, envoyer autre chose que ton numéro de compte (pour lire TON historique) et, depuis la 1.5.1, les
+ * numéros et clés des parties trouvées dans le cache de Steam.
  */
 const J = require("./deadlock-jeu.js");
 const S = require("./deadlock-stats.js");

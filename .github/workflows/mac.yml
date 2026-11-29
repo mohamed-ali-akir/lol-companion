@@ -4,7 +4,7 @@
 # Releases : le .dmg est déposé comme fichier à télécharger en bas de la page de l'exécution (« Artifacts »).
 # Un .dmg ne peut être fabriqué que sur un Mac : on utilise un Mac de GitHub (gratuit pour un dépôt public).
 # L'appli n'est pas signée par Apple (compte développeur payant) : signature « ad-hoc » seulement (voir package.json),
-# donc pas de mise à jour automatique sur Mac, et il faut la débloquer une fois (README, section Mac).
+# donc pas de mise à jour automatique sur Mac, et il faut la débloquer une fois (docs/installation.md, section Mac).
 name: Construire pour Mac
 
 on:

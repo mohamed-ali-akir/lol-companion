@@ -1,7 +1,7 @@
 /*
  * Pings des sorts d'invocateur adverses, lus dans le chat du jeu (Windows et Mac)
  * -------------------------------------------------------------------------------
- * Tourne dans le processus principal (Node). Exception décidée par le propriétaire le 16/10/2026 (CLAUDE.md) :
+ * Tourne dans le processus principal (Node). Exception décidée par le propriétaire le 16/10/2026 (docs/fonctionnalites.md, « En jeu ») :
  * case séparée, désactivée par défaut, en plus de celle des chronos des sorts (sorts.js).
  *
  * Quand un joueur de ton équipe (ou toi) clique sur le sort d'un adversaire dans le tableau des scores (Tab), le jeu

@@ -3,7 +3,7 @@
  * -------------------------------------
  * Tourne dans le processus principal (Node). Utilisé par opgg.js, lolalytics.js, arammayhem.js et deadlock-api.js.
  *
- * Tous ces sites suivent les mêmes règles (CLAUDE.md, exceptions décidées par le propriétaire) :
+ * Tous ces sites suivent les mêmes règles (docs/securite.md, exceptions décidées par le propriétaire) :
  *  - l'appli se présente honnêtement (User-Agent IDENTITE) ;
  *  - une même adresse est lue au plus une fois toutes les 3 heures (cache en mémoire ; 5 minutes pour l'historique
  *    d'un joueur Deadlock, qui change après chaque partie) ;
