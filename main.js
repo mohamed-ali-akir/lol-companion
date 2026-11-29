@@ -53,7 +53,13 @@ const {
   texteClientDetecte,
   modeleMenuIcone,
   modeleMenuMac,
+  dossierDonneesImpose,
 } = require("./arriere-plan.js");
+
+// Dossier des réglages fixé AVANT tout usage (verrou « une seule copie », stockage, journal) : le « name » de
+// package.json a changé, mais les données des installations existantes restent où elles sont (arriere-plan.js).
+const dossierDonnees = dossierDonneesImpose({ actuel: app.getPath("userData"), appData: app.getPath("appData"), nomAppli: app.getName(), joindre: path.join });
+if (dossierDonnees) app.setPath("userData", dossierDonnees);
 
 let stockage; // créé quand l'appli est prête (app.getPath en a besoin)
 let progression; // historique de progression (progression.json), créé au même moment
