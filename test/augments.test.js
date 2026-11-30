@@ -1,9 +1,9 @@
 // Tests des augments ARAM Mayhem en jeu : reconnaissance des cartes, étiquettes, surveillance, lecture d'écran (sans écran ni Internet).
 const test = require("node:test");
 const assert = require("node:assert");
-const A = require("../augments.js");
-const O = require("../ocr.js");
-const M = require("../arammayhem.js");
+const A = require("../en-jeu/augments.js");
+const O = require("../en-jeu/ocr.js");
+const M = require("../sites/arammayhem.js");
 
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 

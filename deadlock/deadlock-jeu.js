@@ -18,7 +18,7 @@
 const fs = require("fs");
 const path = require("path");
 const { execFile } = require("child_process");
-const { DEADLOCK } = require("./donnees-jeu.js");
+const { DEADLOCK } = require("../lol/donnees-jeu.js");
 
 const CHEMIN_STEAM_PAR_DEFAUT = "C:\\Program Files (x86)\\Steam";
 const BASE_STEAMID64 = 76561197960265728n; // SteamID64 = cette base + numéro du compte (account_id de l'API)

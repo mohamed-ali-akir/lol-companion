@@ -16,7 +16,7 @@ const {
   resumerHistorique,
   recupererCompteClient,
   ErreurClient,
-} = require("../lcu.js");
+} = require("../lol/lcu.js");
 
 /** Crée un dossier temporaire qui joue le rôle du dossier du jeu. */
 function fauxDossierJeu(contenuLockfile) {
@@ -111,7 +111,7 @@ test("client lancé : niveau et progression récupérés (Basic riot:motDePasse)
 });
 
 test("appels répétés au client : une seule connexion TLS réutilisée (sondage toutes les secondes)", async () => {
-  const { appelerClient } = require("../lcu.js");
+  const { appelerClient } = require("../lol/lcu.js");
   const client = await fauxClient(commeLeVraiClient);
   let connexions = 0;
   client.serveur.on("secureConnection", () => connexions++);

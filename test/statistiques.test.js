@@ -1,7 +1,7 @@
 // Taux de victoire prudent (statistiques.js), partagé par les builds LoL et le mode Deadlock.
 const test = require("node:test");
 const assert = require("node:assert");
-const { Z_95, scorePrudent } = require("../statistiques.js");
+const { Z_95, scorePrudent } = require("../appli/statistiques.js");
 
 const proche = (a, b, ecart = 1e-4) => Math.abs(a - b) < ecart;
 

@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const zlib = require("zlib");
-const I = require("../image.js");
+const I = require("../en-jeu/image.js");
 
 /** Fabrique un PNG de test : type de couleur, et un filtre PNG imposé pour toutes les lignes (0 à 4). */
 function fabriquerPng({ largeur, hauteur, couleur, pixels, filtre = 0 }) {

@@ -5,8 +5,8 @@ const assert = require("node:assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const A = require("../arriere-plan.js");
-const { creerStockage } = require("../stockage.js");
+const A = require("../appli/arriere-plan.js");
+const { creerStockage } = require("../appli/stockage.js");
 
 test("réglages par défaut : la croix réduit, pas de démarrage avec Windows", () => {
   assert.deepStrictEqual(A.normaliserReglagesArrierePlan(undefined), {

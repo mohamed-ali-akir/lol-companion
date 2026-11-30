@@ -17,6 +17,10 @@ const path = require("path");
 const { creerMiseAJour, creerVerificationMac, majAuDemarrage, ADRESSE_LATEST_YML } = require("./mise-a-jour.js");
 const { telecharger } = require("./internet.js"); // règles communes des appels à Internet (User-Agent, délai)
 
+// Page de la petite fenêtre « Mise à jour… ». Ce fichier est dans appli/, la page dans src/ à la racine : le
+// chemin remonte d'un dossier (test/maj-appli.test.js vérifie qu'il mène bien à la page).
+const ECRAN_DEMARRAGE = path.join(__dirname, "..", "src", "maj-demarrage.html");
+
 /**
  * electron : { app, BrowserWindow, shell } ; actif() : case « Chercher les mises à jour » cochée ? ;
  * envoyer(etat) : prévient la page ; journal(...) ; lanceeReduite() : démarrage de Windows en réduit ? ;
@@ -40,7 +44,7 @@ function creerMajAppli({ electron, actif, envoyer, journal, lanceeReduite, icone
       icon: icone,
       webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
     });
-    fenetre.loadFile(path.join(__dirname, "src", "maj-demarrage.html"));
+    fenetre.loadFile(ECRAN_DEMARRAGE);
     fenetre.once("ready-to-show", () => fenetre.show());
     return fenetre;
   }
@@ -97,4 +101,4 @@ function creerMajAppli({ electron, actif, envoyer, journal, lanceeReduite, icone
   return { installerAuDemarrage, fermerEcran, demarrer, suivi: () => miseAJour };
 }
 
-module.exports = { creerMajAppli };
+module.exports = { creerMajAppli, ECRAN_DEMARRAGE };

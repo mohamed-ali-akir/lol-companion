@@ -6,9 +6,9 @@ const https = require("https");
 const os = require("os");
 const path = require("path");
 const certificat = require("./fixtures/certificat-test.js");
-const S = require("../sondage.js");
-const J = require("../journal.js");
-const A = require("../acceptation.js");
+const S = require("../lol/sondage.js");
+const J = require("../appli/journal.js");
+const A = require("../lol/acceptation.js");
 
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 

@@ -15,7 +15,7 @@ const {
   EVENEMENT_COMPTE,
   EVENEMENT_READY_CHECK,
   EVENEMENT_SELECTION,
-} = require("../surveillance.js");
+} = require("../lol/surveillance.js");
 
 const MOT_DE_PASSE = "motDePasseDeTest";
 const AUTH_ATTENDUE = "Basic " + Buffer.from(`riot:${MOT_DE_PASSE}`).toString("base64");

@@ -4,7 +4,7 @@ const assert = require("node:assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const F = require("../fichiers.js");
+const F = require("../appli/fichiers.js");
 
 const dossierTemp = () => fs.mkdtempSync(path.join(os.tmpdir(), "fichiers-"));
 

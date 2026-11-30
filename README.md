@@ -77,8 +77,8 @@ Une capture de chaque onglet et le détail de chaque fonction : [docs/fonctionna
 | Appli de bureau | Electron | 44.11.6 |
 | Exécution et tests | Node.js (`node:test`, sans framework de test) | 24 ou plus (`.nvmrc`) |
 | Interface | HTML, CSS et JavaScript sans framework, graphiques SVG dessinés à la main | — |
-| Connexion en direct au client | ws | 8.22 |
-| Mise à jour automatique | electron-updater (Releases GitHub) | 6.8.9 |
+| Connexion en direct au client | ws | 8.23 |
+| Mise à jour automatique | electron-updater (Releases GitHub) | 6.8.12 |
 | Installateur | electron-builder (NSIS sous Windows, `.dmg` sur Mac) | 26 |
 | CI et publication | GitHub Actions (tests, essai de bout en bout, sonde quotidienne, publication sur étiquette) | — |
 
@@ -105,7 +105,7 @@ version et version Mac : [docs/installation.md](docs/installation.md).
 ## Tests
 
 ```bash
-npm test        # 593 tests node:test (dont 2 seulement sur Mac), sans lancer Electron
+npm test        # 594 tests node:test (dont 2 seulement sur Mac), sans lancer Electron
 npm run essai   # la vraie appli sur un faux client League, chaque onglet ouvert, aucune erreur tolérée
 npm run sonde   # les vrais Lolalytics, OP.GG, arammayhem.com et deadlock-api.com répondent-ils comme prévu ?
 ```
@@ -126,9 +126,10 @@ Lolalytics, OP.GG, arammayhem.com, deadlock-api.com <--HTTPS, lecture seule--+  
                                           page (src/index.html, src/onglets/) et fenêtre transparente du jeu
 ```
 
-Le processus principal fait tout le travail (un module par sujet : `lcu.js`, `sondage.js`, `selection.js`, `build.js`,
-`deadlock.js`…) ; la page n'a pas accès à Node.js et ne parle qu'à travers `preload.js`. Routes du client utilisées,
-choix techniques, calcul d'XP et rôle de chaque fichier : [docs/technique.md](docs/technique.md).
+Le processus principal fait tout le travail (un module par sujet, rangés par dossier : `appli/` pour le fonctionnement
+de l'appli, `lol/` pour le client League, `en-jeu/` pour ce qui s'affiche par-dessus le jeu, `sites/` pour OP.GG,
+Lolalytics et arammayhem.com, `deadlock/` pour le mode Deadlock) ; la page n'a pas accès à Node.js et ne parle
+qu'à travers `preload.js`. Routes du client utilisées, choix techniques, calcul d'XP et rôle de chaque fichier : [docs/technique.md](docs/technique.md).
 
 ## Sécurité
 

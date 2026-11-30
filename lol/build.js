@@ -37,7 +37,7 @@ const { lireLockfile, lireJson, lireJsonOuNull, appelerClient, ErreurClient } = 
 const { monChampion, pageDepuisRecommandation, nomsPage } = require("./runes.js");
 const { picksVerrouilles } = require("./draft.js");
 const { ENNEMIS_MIN, profilEquipe, adapterEtapes } = require("./adversaires.js");
-const { scorePrudent } = require("./statistiques.js"); // taux de victoire prudent (Wilson), partagé avec Deadlock
+const { scorePrudent } = require("../appli/statistiques.js"); // taux de victoire prudent (Wilson), partagé avec Deadlock
 const PREFIXE_UID_RANK1 = "1c0a9a10-0000-4000-9000-"; // identifiant du set « Champion Rank 1 » (les autres sets : ...-8000-)
 
 const PREFIXE_SET = "LoL Companion";

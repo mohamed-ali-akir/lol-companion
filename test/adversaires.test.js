@@ -2,8 +2,8 @@
 // objets anti-tank, toujours parmi les objets vraiment achetés sur le champion, et remise à jour en sélection.
 const test = require("node:test");
 const assert = require("node:assert");
-const A = require("../adversaires.js");
-const B = require("../build.js");
+const A = require("../lol/adversaires.js");
+const B = require("../lol/build.js");
 
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const option = (ids, parties, victoires, selection) => ({ ids, noms: ids.map((id) => `Objet ${id}`), parties, victoires, selection });
@@ -92,7 +92,7 @@ test("set de la boutique : la raison est dans le titre du bloc", () => {
 
 test("lecteur de profils : une fiche lue une seule fois, fiche illisible absente", async () => {
   const lues = [];
-  const { creerLecteurProfils } = require("../champions.js");
+  const { creerLecteurProfils } = require("../lol/champions.js");
   const profils = creerLecteurProfils(async (id) => {
     lues.push(id);
     if (id === 999) throw new Error("client fermé");

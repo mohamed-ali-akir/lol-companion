@@ -12,12 +12,12 @@
  */
 const path = require("path");
 const augments = require("./augments.js");
-const { lireObjets } = require("./build.js"); // objets du client (noms des objets prismatiques, en Arena)
+const { lireObjets } = require("../lol/build.js"); // objets du client (noms des objets prismatiques, en Arena)
 const { creerLecteurEcran } = require("./ocr.js");
 const jeu = require("./jeu.js");
 const { creerSuiviSorts } = require("./sorts.js");
 const { creerLecteurChat } = require("./pings.js");
-const { lirePartie } = require("./build.js");
+const { lirePartie } = require("../lol/build.js");
 
 /** Lecture d'écran possible sur ce système ? (OCR de Windows, ou Vision sur Mac ; rien sous Linux) */
 const lectureEcranPossible = (plateforme) => plateforme === "win32" || plateforme === "darwin";

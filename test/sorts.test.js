@@ -1,7 +1,7 @@
 // Tests des chronos des sorts d'invocateur adverses : sorts reconnus, recharges, adversaires, clics (sans jeu).
 const test = require("node:test");
 const assert = require("node:assert");
-const S = require("../sorts.js");
+const S = require("../en-jeu/sorts.js");
 
 const sort = (nom) => ({ rawDisplayName: `GeneratedTip_SummonerSpell_${nom}_DisplayName` });
 const joueur = (riotId, team, champion, sorts, { position = "", level = 1, items = [] } = {}) => ({
