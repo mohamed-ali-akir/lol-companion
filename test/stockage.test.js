@@ -4,7 +4,7 @@ const assert = require("node:assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { creerStockage, ErreurStockage, DOSSIER_JEU_PAR_DEFAUT } = require("../stockage.js");
+const { creerStockage, ErreurStockage, DOSSIER_JEU_PAR_DEFAUT } = require("../appli/stockage.js");
 
 function nouveauStockage() {
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), "config-test-"));
@@ -113,7 +113,7 @@ test("acceptation automatique : désactivée par défaut, réglages enregistrés
 });
 
 test("dossier du jeu par défaut : Windows ou Mac selon le système (Windows si inconnu)", () => {
-  const { dossierJeuParDefaut } = require("../stockage.js");
+  const { dossierJeuParDefaut } = require("../appli/stockage.js");
   assert.strictEqual(dossierJeuParDefaut("win32"), "C:\\Riot Games\\League of Legends");
   assert.strictEqual(dossierJeuParDefaut("darwin"), "/Applications/League of Legends.app/Contents/LoL");
   assert.strictEqual(dossierJeuParDefaut("linux"), "C:\\Riot Games\\League of Legends");

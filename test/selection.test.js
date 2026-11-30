@@ -6,7 +6,7 @@ const https = require("https");
 const os = require("os");
 const path = require("path");
 const certificat = require("./fixtures/certificat-test.js");
-const S = require("../selection.js");
+const S = require("../lol/selection.js");
 
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 

@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const { EventEmitter } = require("events");
-const { creerMiseAJour } = require("../mise-a-jour.js");
+const { creerMiseAJour } = require("../appli/mise-a-jour.js");
 
 /** Faux autoUpdater : on déclenche ses événements à la main. */
 function fauxUpdater({ echec = null } = {}) {
@@ -107,7 +107,7 @@ test("vérification automatique : au démarrage puis à intervalle, seulement si
 
 // --- Mac : vérification seulement (pas d'installation sans signature Apple) ---------------------
 
-const M = require("../mise-a-jour.js");
+const M = require("../appli/mise-a-jour.js");
 
 test("Mac : version lue dans latest.yml, comparaison des versions", () => {
   assert.strictEqual(M.versionDepuisLatestYml("version: 1.2.0\nfiles:\n  - url: x.exe\n"), "1.2.0");
@@ -185,7 +185,7 @@ test("Mac : case décochée -> pas de vérification automatique, mais « Vérifi
 
 // --- Au lancement : installer avant d'ouvrir l'appli (17/10/2026) ---------------------------------------
 
-const { majAuDemarrage } = require("../mise-a-jour.js");
+const { majAuDemarrage } = require("../appli/mise-a-jour.js");
 const attendreMs = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 test("lancement : nouvelle version -> téléchargée puis installée avant d'ouvrir l'appli (silencieux, relance)", async () => {

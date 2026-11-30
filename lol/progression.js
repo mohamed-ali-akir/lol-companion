@@ -11,7 +11,7 @@
  * Les fonctions "pures" (sans fichier) sont exportées pour être testées facilement.
  */
 const path = require("path");
-const { lireJson, ecrireJson, effacerJson } = require("./fichiers.js"); // écriture sûre (copie .bak)
+const { lireJson, ecrireJson, effacerJson } = require("../appli/fichiers.js"); // écriture sûre (copie .bak)
 
 const MAX_POINTS_PAR_COMPTE = 1000;
 

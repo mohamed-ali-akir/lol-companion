@@ -1,7 +1,7 @@
 // Tests du conseiller de draft : picks verrouillés visibles, confort, classement, suivi de la sélection (sans Internet).
 const test = require("node:test");
 const assert = require("node:assert");
-const D = require("../draft.js");
+const D = require("../lol/draft.js");
 
 const proche = (a, b) => Math.abs(a - b) < 1e-6; // 1e9 parties : atténuation quasi nulle, mais pas exactement
 

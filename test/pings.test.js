@@ -4,8 +4,8 @@ const assert = require("node:assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const P = require("../pings.js");
-const I = require("../image.js");
+const P = require("../en-jeu/pings.js");
+const I = require("../en-jeu/image.js");
 
 // Adversaires de la partie (sorts.js : ciblesPings), avec leurs sorts.
 const CIBLES = [

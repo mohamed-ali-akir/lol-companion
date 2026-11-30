@@ -282,10 +282,12 @@ test("ponts : la page n'utilise que des fonctions qui existent dans son preload,
   }
 });
 
-/** Code du processus principal : tous les modules à la racine (main.js et ce qu'il délègue). */
-const CODE_PRINCIPAL = fs
-  .readdirSync(RACINE)
-  .filter((f) => f.endsWith(".js") && !f.startsWith("preload"))
+/** Code du processus principal : main.js à la racine et les modules qu'il délègue, rangés dans leurs dossiers. */
+const DOSSIERS_PRINCIPAL = ["appli", "lol", "en-jeu", "sites", "deadlock"];
+const CODE_PRINCIPAL = [
+  ...fs.readdirSync(RACINE).filter((f) => f.endsWith(".js") && !f.startsWith("preload")),
+  ...DOSSIERS_PRINCIPAL.flatMap((d) => fs.readdirSync(path.join(RACINE, d)).filter((f) => f.endsWith(".js")).map((f) => `${d}/${f}`)),
+]
   .map((f) => lire(f))
   .join("\n");
 

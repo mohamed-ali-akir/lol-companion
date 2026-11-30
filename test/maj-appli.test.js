@@ -3,7 +3,8 @@
 // l'appli ne cherche aucune mise à jour et n'ouvre aucune fenêtre.
 const test = require("node:test");
 const assert = require("node:assert");
-const { creerMajAppli } = require("../maj-appli.js");
+const fs = require("fs");
+const { creerMajAppli, ECRAN_DEMARRAGE } = require("../appli/maj-appli.js");
 
 function fauxElectron({ isPackaged }) {
   const fenetres = [];
@@ -58,4 +59,9 @@ test("fermerEcran sans petite fenêtre ouverte : sans erreur, plusieurs fois", (
   const { maj } = creer();
   maj.fermerEcran();
   maj.fermerEcran();
+});
+
+test("petite fenêtre « Mise à jour… » : le chemin mène bien à src/maj-demarrage.html, même rangé dans appli/", () => {
+  assert.ok(fs.existsSync(ECRAN_DEMARRAGE), ECRAN_DEMARRAGE);
+  assert.match(ECRAN_DEMARRAGE.replaceAll("\\", "/"), /\/src\/maj-demarrage\.html$/);
 });

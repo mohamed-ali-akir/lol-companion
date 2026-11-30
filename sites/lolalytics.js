@@ -28,8 +28,8 @@
  * par champion / voie / mode toutes les 3 heures. Si la page change de format, on revient au build d'OP.GG.
  */
 
-const { IDENTITE, creerCache, telecharger } = require("./internet.js"); // cache 3 h, User-Agent, délai maximal
-const { detecterFamilles, ajouterExclus, familleObjet } = require("./familles.js"); // plusieurs sets pour les champions à plusieurs builds
+const { IDENTITE, creerCache, telecharger } = require("../appli/internet.js"); // cache 3 h, User-Agent, délai maximal
+const { detecterFamilles, ajouterExclus, familleObjet } = require("../lol/familles.js"); // plusieurs sets pour les champions à plusieurs builds
 
 const URL_LOLALYTICS = "https://lolalytics.com";
 const URL_API = "https://a1.lolalytics.com"; // synergies (conseiller de draft)

@@ -18,7 +18,7 @@
  * Seulement en Arena. Quand la case est cochée, en Arena, la liste du challenge REMPLACE les listes de picks de
  * l'onglet Sélection (et son délai) ; partout ailleurs, l'onglet Sélection marche comme avant. Les bans ne changent pas.
  */
-const { estArena } = require("./augments.js");
+const { estArena } = require("../en-jeu/augments.js");
 const { delaiBorne } = require("./selection.js");
 
 const FILES_ARENA = new Set(require("./donnees-jeu.js").FILES.arena); // 1750 : « Arena 3x6 » (6 équipes de 3), vu dans le client le 20/10/2026

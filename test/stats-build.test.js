@@ -1,7 +1,7 @@
 // Tests des stats de build (stats-build.js) avec un faux client et de faux lecteurs OP.GG / Lolalytics : sans Internet.
 const test = require("node:test");
 const assert = require("node:assert");
-const { creerStatsBuild, enObjetsArena, DECALAGE_ARENA, TIERS_RANK1 } = require("../stats-build.js");
+const { creerStatsBuild, enObjetsArena, DECALAGE_ARENA, TIERS_RANK1 } = require("../lol/stats-build.js");
 
 const KAYLE = 10;
 const partieAram = { map: { id: 12, gameMode: "ARAM" }, gameData: { queue: { id: 450, gameMode: "ARAM", mapId: 12 } } };

@@ -14,13 +14,13 @@
  *  - ERREUR jamais muette : une erreur inattendue est écrite dans le journal (signalerErreur), puis renvoyée à la
  *    page comme avant (la promesse de window.appli.xxx() échoue).
  */
-const { ErreurClient } = require("./lcu.js");
+const { ErreurClient } = require("../lol/lcu.js");
 const { ErreurStockage } = require("./stockage.js");
-const { ErreurOpgg } = require("./opgg.js");
-const { ErreurLolalytics } = require("./lolalytics.js");
-const { ErreurDeadlockApi } = require("./deadlock-api.js");
-const { assemblerBuild } = require("./build.js");
-const { riotIdDe } = require("./progression.js");
+const { ErreurOpgg } = require("../sites/opgg.js");
+const { ErreurLolalytics } = require("../sites/lolalytics.js");
+const { ErreurDeadlockApi } = require("../deadlock/deadlock-api.js");
+const { assemblerBuild } = require("../lol/build.js");
+const { riotIdDe } = require("../lol/progression.js");
 
 // Erreurs « prévues » : leur message est déjà fait pour être lu par le joueur.
 const ERREURS_PREVUES = [ErreurClient, ErreurStockage, ErreurOpgg, ErreurLolalytics, ErreurDeadlockApi];

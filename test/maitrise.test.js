@@ -7,7 +7,7 @@ const https = require("https");
 const os = require("os");
 const path = require("path");
 const certificat = require("./fixtures/certificat-test.js");
-const M = require("../maitrise.js");
+const M = require("../lol/maitrise.js");
 const C = require("../src/calculs.js");
 
 const HEURE = 60 * 60 * 1000;

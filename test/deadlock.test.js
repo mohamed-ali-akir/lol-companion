@@ -5,10 +5,10 @@ const assert = require("node:assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const A = require("../deadlock-api.js");
-const D = require("../deadlock-donnees.js");
-const { creerDeadlock, normaliserReglagesDeadlock, MESSAGE_AUCUNE_PARTIE } = require("../deadlock.js");
-const { IDENTITE } = require("../internet.js");
+const A = require("../deadlock/deadlock-api.js");
+const D = require("../deadlock/deadlock-donnees.js");
+const { creerDeadlock, normaliserReglagesDeadlock, MESSAGE_AUCUNE_PARTIE } = require("../deadlock/deadlock.js");
+const { IDENTITE } = require("../appli/internet.js");
 
 // --- Lecteur de deadlock-api.com -----------------------------------------------------------------------
 

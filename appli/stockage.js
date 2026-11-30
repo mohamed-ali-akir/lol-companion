@@ -19,13 +19,13 @@
  */
 const path = require("path");
 const { lireJson, ecrireJson } = require("./fichiers.js"); // écriture sûre (copie .bak)
-const { normaliserReglages } = require("./acceptation.js");
-const { normaliserReglagesSelection } = require("./selection.js");
-const { normaliserReglagesChallenge } = require("./challenge.js");
-const { normaliserReglagesBuild } = require("./build.js");
+const { normaliserReglages } = require("../lol/acceptation.js");
+const { normaliserReglagesSelection } = require("../lol/selection.js");
+const { normaliserReglagesChallenge } = require("../lol/challenge.js");
+const { normaliserReglagesBuild } = require("../lol/build.js");
 const { imposerReglagesArrierePlan } = require("./arriere-plan.js");
-const { normaliserPositionSorts } = require("./sorts.js");
-const { normaliserReglagesDeadlock } = require("./deadlock.js");
+const { normaliserPositionSorts } = require("../en-jeu/sorts.js");
+const { normaliserReglagesDeadlock } = require("../deadlock/deadlock.js");
 
 // Dossier du jeu par défaut selon le système (c'est là que le client écrit son « lockfile »).
 // Mac (16/10/2026) : le lockfile est dans l'application, sous Contents/LoL.

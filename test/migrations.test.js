@@ -4,7 +4,7 @@ const assert = require("node:assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const M = require("../migrations.js");
+const M = require("../appli/migrations.js");
 
 const nouveauDossier = () => fs.mkdtempSync(path.join(os.tmpdir(), "donnees-test-"));
 const ecrire = (dossier, nom, valeur) => fs.writeFileSync(path.join(dossier, nom), JSON.stringify(valeur));

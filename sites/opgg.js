@@ -22,7 +22,7 @@
  *  - un appel prend environ 2 à 6 secondes : on garde les réponses en mémoire quelques heures.
  */
 
-const { creerCache, telecharger } = require("./internet.js"); // cache 3 h, User-Agent, délai maximal
+const { creerCache, telecharger } = require("../appli/internet.js"); // cache 3 h, User-Agent, délai maximal
 
 const URL_OPGG = "https://mcp-api.op.gg/mcp";
 const LANGUE = "fr_FR"; // noms des objets et des runes en français

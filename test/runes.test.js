@@ -6,7 +6,7 @@ const https = require("https");
 const os = require("os");
 const path = require("path");
 const certificat = require("./fixtures/certificat-test.js");
-const R = require("../runes.js");
+const R = require("../lol/runes.js");
 
 const AHRI = 103;
 
