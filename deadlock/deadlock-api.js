@@ -16,7 +16,7 @@
  *    de Steam (deadlock-jeu.js), comme l'outil officiel du site, sans le nom d'utilisateur ni rien d'autre ;
  *  - pour les stats générales : le héros, la période, le niveau choisi. Jamais le pseudo, ni rien d'autre du PC.
  */
-const { creerCache, telecharger } = require("./internet.js");
+const { creerCache, telecharger } = require("../appli/internet.js");
 const S = require("./deadlock-stats.js");
 
 const URL_API = "https://api.deadlock-api.com";

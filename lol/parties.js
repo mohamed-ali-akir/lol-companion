@@ -11,7 +11,7 @@
  * Les fonctions pures (sans fichier) sont exportées pour être testées.
  */
 const path = require("path");
-const { lireJson, ecrireJson, effacerJson } = require("./fichiers.js"); // écriture sûre (copie .bak)
+const { lireJson, ecrireJson, effacerJson } = require("../appli/fichiers.js"); // écriture sûre (copie .bak)
 
 // Assez pour un compte très joué (des années de parties), tout en gardant un fichier raisonnable (~5 Mo).
 const MAX_PARTIES_PAR_COMPTE = 25000;

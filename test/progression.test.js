@@ -4,7 +4,7 @@ const assert = require("node:assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { creerProgression, ajouterPoint, creerPoint, pointsValides, riotIdDe } = require("../progression.js");
+const { creerProgression, ajouterPoint, creerPoint, pointsValides, riotIdDe } = require("../lol/progression.js");
 
 const point = (riotId, niveau, progression, date) => ({ date, riotId, niveau, progression, xpTotale: niveau * 1000 + progression });
 

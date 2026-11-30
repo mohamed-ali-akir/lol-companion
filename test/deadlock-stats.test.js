@@ -2,7 +2,7 @@
 // lignes abîmées comprises : une API de la communauté, un jeu en bêta, des champs qui changent.
 const test = require("node:test");
 const assert = require("node:assert");
-const S = require("../deadlock-stats.js");
+const S = require("../deadlock/deadlock-stats.js");
 
 const HEROS_API = [
   { id: 1, name: "Infernus", player_selectable: true, disabled: false, in_development: false },

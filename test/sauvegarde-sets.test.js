@@ -4,7 +4,7 @@ const assert = require("node:assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const S = require("../sauvegarde-sets.js");
+const S = require("../lol/sauvegarde-sets.js");
 
 test("ajout : rien n'est oublié, la version la plus récente d'un même set remplace l'ancienne", () => {
   const anciens = [{ uid: "a", title: "Porofessor", v: 1 }, { title: "Sans identifiant", v: 1 }];

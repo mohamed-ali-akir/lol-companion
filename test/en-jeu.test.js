@@ -1,7 +1,7 @@
 // Tests de ce qui s'affiche par-dessus le jeu (en-jeu.js), avec une fausse fenêtre, un faux écran et de faux suivis.
 const test = require("node:test");
 const assert = require("node:assert");
-const { creerEnJeu, lectureEcranPossible } = require("../en-jeu.js");
+const { creerEnJeu, lectureEcranPossible } = require("../en-jeu/en-jeu.js");
 
 /** Fausse BrowserWindow : garde tout ce que l'appli lui demande. */
 function fausseElectron({ mediaAccess = () => "granted" } = {}) {

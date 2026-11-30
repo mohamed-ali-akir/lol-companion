@@ -3,7 +3,7 @@
 // réglages (README) ; elles ne sont pas dans le dépôt.
 const test = require("node:test");
 const assert = require("node:assert");
-const E = require("../deadlock-ecran.js");
+const E = require("../deadlock/deadlock-ecran.js");
 
 /** Icône fabriquée : disque opaque de 128×128 fait de carrés de couleurs (propres à chaque héros), fond transparent. */
 function icone(graine) {

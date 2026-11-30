@@ -1,7 +1,7 @@
 // Tests de la lecture des statistiques d'OP.GG : format texte, données tolérantes, appel (faux serveur, sans Internet).
 const test = require("node:test");
 const assert = require("node:assert");
-const O = require("../opgg.js");
+const O = require("../sites/opgg.js");
 
 // Vraie réponse d'OP.GG (Ahri, milieu, 02/10/2026), runes raccourcies.
 const REPONSE_AHRI = `class LolGetChampionAnalysis: data

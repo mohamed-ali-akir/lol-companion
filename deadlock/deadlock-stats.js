@@ -21,8 +21,8 @@
  *  - /v1/analytics/item-stats : [{ item_id, wins, losses, matches, players, avg_buy_time_s }] ;
  *  - /v1/analytics/hero-counter-stats : [{ hero_id, enemy_hero_id, wins, matches_played }].
  */
-const { DEADLOCK } = require("./donnees-jeu.js");
-const { scorePrudent } = require("./statistiques.js");
+const { DEADLOCK } = require("../lol/donnees-jeu.js");
+const { scorePrudent } = require("../appli/statistiques.js");
 
 const entier = (n) => (Number.isFinite(n) ? Math.round(n) : null);
 const positif = (n) => (Number.isFinite(n) && n >= 0 ? n : null);

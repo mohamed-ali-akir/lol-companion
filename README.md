@@ -126,9 +126,10 @@ Lolalytics, OP.GG, arammayhem.com, deadlock-api.com <--HTTPS, lecture seule--+  
                                           page (src/index.html, src/onglets/) et fenêtre transparente du jeu
 ```
 
-Le processus principal fait tout le travail (un module par sujet : `lcu.js`, `sondage.js`, `selection.js`, `build.js`,
-`deadlock.js`…) ; la page n'a pas accès à Node.js et ne parle qu'à travers `preload.js`. Routes du client utilisées,
-choix techniques, calcul d'XP et rôle de chaque fichier : [docs/technique.md](docs/technique.md).
+Le processus principal fait tout le travail (un module par sujet, rangés par dossier : `appli/` pour le fonctionnement
+de l'appli, `lol/` pour le client League, `en-jeu/` pour ce qui s'affiche par-dessus le jeu, `sites/` pour OP.GG,
+Lolalytics et arammayhem.com, `deadlock/` pour le mode Deadlock) ; la page n'a pas accès à Node.js et ne parle
+qu'à travers `preload.js`. Routes du client utilisées, choix techniques, calcul d'XP et rôle de chaque fichier : [docs/technique.md](docs/technique.md).
 
 ## Sécurité
 

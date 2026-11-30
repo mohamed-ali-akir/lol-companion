@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const https = require("https");
-const J = require("../jeu.js");
+const J = require("../en-jeu/jeu.js");
 const certificat = require("./fixtures/certificat-test.js");
 
 test("monAlias : ton champion dans la partie en cours (appli lancée en pleine partie)", () => {

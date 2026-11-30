@@ -17,7 +17,7 @@
  * Noms en anglais : ils correspondent aux cartes quand le jeu est en anglais.
  */
 
-const { IDENTITE, creerCache, telecharger } = require("./internet.js"); // cache 3 h, User-Agent, délai maximal
+const { IDENTITE, creerCache, telecharger } = require("../appli/internet.js"); // cache 3 h, User-Agent, délai maximal
 
 const URL_ARAMMAYHEM = "https://arammayhem.com";
 const RARETES = ["Prismatic", "Gold", "Silver"];

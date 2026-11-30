@@ -27,7 +27,7 @@
  * Ces échantillons sont gardés dans <userData>/maitrise.json.
  */
 const path = require("path");
-const { lireJson: lireFichierJson, ecrireJson, effacerJson } = require("./fichiers.js"); // écriture sûre (copie .bak)
+const { lireJson: lireFichierJson, ecrireJson, effacerJson } = require("../appli/fichiers.js"); // écriture sûre (copie .bak)
 const { lireLockfile, lireJson, lireJsonOuNull, extraireInvocateur, ROUTE_COMPTE, ErreurClient } = require("./lcu.js");
 
 const ROUTE_MAITRISE = "/lol-champion-mastery/v1/local-player/champion-mastery";

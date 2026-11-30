@@ -31,7 +31,7 @@ const { NOMS_SORTS, pingDepuisLigne, creerCompteurPings } = require("./pings.js"
  * Temps réel = base / (1 + accélération / 100).
  */
 // Recharges et accélération : donnees-jeu.js (une seule source, datée, à revérifier à chaque gros patch).
-const { RECHARGES_SORTS: SORTS, TP_DECHAINEE_DES_S, HATE_SORTS } = require("./donnees-jeu.js");
+const { RECHARGES_SORTS: SORTS, TP_DECHAINEE_DES_S, HATE_SORTS } = require("../lol/donnees-jeu.js");
 const BOTTES_IONIENNES = HATE_SORTS.bottesIoniennes;
 const HATE_IONIENNES = HATE_SORTS.hateIoniennes;
 const HATE_LUCIDITE_POURPRE = HATE_SORTS.hateLuciditePourpre;

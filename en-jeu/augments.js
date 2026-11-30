@@ -25,10 +25,10 @@
  * plusieurs objets prismatiques, sur les mêmes cartes que les augments. On reconnaît donc aussi leurs noms
  * (objets 44xxxx du client) et on affiche leur taux de victoire avec ton champion (Lolalytics, même page).
  */
-const { lireLockfile, lireJsonOuNull } = require("./lcu.js");
-const { simplifierNom } = require("./src/calculs.js");
+const { lireLockfile, lireJsonOuNull } = require("../lol/lcu.js");
+const { simplifierNom } = require("../src/calculs.js");
 
-const { FILES } = require("./donnees-jeu.js"); // numéros des files : une seule source
+const { FILES } = require("../lol/donnees-jeu.js"); // numéros des files : une seule source
 const FILE_MAYHEM = FILES.mayhem; // "ARAM: Mayhem"
 const FILES_ARENA = FILES.arena; // Arena, dont « Arena 3x6 »
 // Bande de capture, en proportion de la hauteur de l'écran (titres à 581 / 1440 = 40 %).
@@ -124,7 +124,7 @@ function trouverCartes(lignes, index) {
 }
 
 const APPARITION_MIN = 0.03; // un augment pris dans moins de 3 % des parties n'est pas mis en avant (trop peu sûr)
-const { NOTES } = require("./arammayhem.js"); // S+, S, S-... de la meilleure à la moins bonne
+const { NOTES } = require("../sites/arammayhem.js"); // S+, S, S-... de la meilleure à la moins bonne
 
 /**
  * Stats d'arammayhem.com -> Map nom simplifié -> { note, rang, apparition, source }.

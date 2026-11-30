@@ -21,7 +21,7 @@
  * l'appli ne se fige jamais. Fonctions pures, testées dans test/deadlock-ecran.test.js avec des images fabriquées.
  * Images : { width, height, data } avec data en BGRA (format de nativeImage.toBitmap d'Electron), 4 octets par pixel.
  */
-const { DEADLOCK } = require("./donnees-jeu.js");
+const { DEADLOCK } = require("../lol/donnees-jeu.js");
 
 const B = DEADLOCK.barreHaut;
 const PAS_POINTS = 3; // un point de l'icône sur 3 (en largeur et en hauteur) : assez précis, 9 fois moins de calcul

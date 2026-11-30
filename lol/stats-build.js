@@ -16,9 +16,9 @@
  * ARENA (19/10/2026) : les objets de la Faille n'existent pas en Arena (versions 22xxxx, objets prismatiques 44xxxx) :
  * en Arena, le build vient de la page Arena de Lolalytics. OP.GG n'a pas l'Arena : ni runes ni sorts de sa part.
  */
-const { modeOpgg, positionOpgg, ErreurOpgg } = require("./opgg.js");
-const { estArena } = require("./augments.js");
-const { ErreurLolalytics } = require("./lolalytics.js");
+const { modeOpgg, positionOpgg, ErreurOpgg } = require("../sites/opgg.js");
+const { estArena } = require("../en-jeu/augments.js");
+const { ErreurLolalytics } = require("../sites/lolalytics.js");
 
 // Positions des pages recommandées par Riot ("MIDDLE"...) -> rôles du client ("middle"...).
 const ROLE_DEPUIS_POSITION = { TOP: "top", JUNGLE: "jungle", MIDDLE: "middle", BOTTOM: "bottom", UTILITY: "utility" };

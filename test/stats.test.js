@@ -5,8 +5,8 @@ const assert = require("node:assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { extraireParties } = require("../lcu.js");
-const P = require("../parties.js");
+const { extraireParties } = require("../lol/lcu.js");
+const P = require("../lol/parties.js");
 const S = require("../src/calculs.js");
 
 /** Date locale (pour les tranches horaires et les jours). */
@@ -214,7 +214,7 @@ test("géométrie des barres : largeur proportionnelle au taux, lignes sans taux
 
 const https = require("https");
 const certificat = require("./fixtures/certificat-test.js");
-const { lireToutHistorique } = require("../lcu.js");
+const { lireToutHistorique } = require("../lol/lcu.js");
 
 /** Faux client dont l'historique contient "nombre" parties ; comportement réglable pour la pagination. */
 async function fauxClientHistorique(nombre, { ignorePagination = false, plafond = Infinity } = {}) {

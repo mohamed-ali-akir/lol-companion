@@ -6,8 +6,8 @@ const https = require("https");
 const os = require("os");
 const path = require("path");
 const certificat = require("./fixtures/certificat-test.js");
-const B = require("../build.js");
-const O = require("../opgg.js");
+const B = require("../lol/build.js");
+const O = require("../sites/opgg.js");
 
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const AHRI = 103;

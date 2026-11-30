@@ -6,7 +6,7 @@ const https = require("https");
 const os = require("os");
 const path = require("path");
 const certificat = require("./fixtures/certificat-test.js");
-const C = require("../champions.js");
+const C = require("../lol/champions.js");
 
 // --- Icônes ------------------------------------------------------------------------------
 

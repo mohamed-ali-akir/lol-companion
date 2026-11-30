@@ -12,7 +12,7 @@
  * Écriture sûre (copie .bak) par fichiers.js. Fonctions pures exportées pour les tests.
  */
 const path = require("path");
-const { lireJson, ecrireJson } = require("./fichiers.js");
+const { lireJson, ecrireJson } = require("../appli/fichiers.js");
 
 const cleSet = (s) => (typeof s.uid === "string" && s.uid ? `uid:${s.uid}` : typeof s.title === "string" ? `titre:${s.title}` : JSON.stringify(s));
 const estSet = (s) => Boolean(s) && typeof s === "object" && !Array.isArray(s);
