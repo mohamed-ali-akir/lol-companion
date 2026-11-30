@@ -77,8 +77,8 @@ Une capture de chaque onglet et le détail de chaque fonction : [docs/fonctionna
 | Appli de bureau | Electron | 44.11.6 |
 | Exécution et tests | Node.js (`node:test`, sans framework de test) | 24 ou plus (`.nvmrc`) |
 | Interface | HTML, CSS et JavaScript sans framework, graphiques SVG dessinés à la main | — |
-| Connexion en direct au client | ws | 8.22 |
-| Mise à jour automatique | electron-updater (Releases GitHub) | 6.8.9 |
+| Connexion en direct au client | ws | 8.23 |
+| Mise à jour automatique | electron-updater (Releases GitHub) | 6.8.12 |
 | Installateur | electron-builder (NSIS sous Windows, `.dmg` sur Mac) | 26 |
 | CI et publication | GitHub Actions (tests, essai de bout en bout, sonde quotidienne, publication sur étiquette) | — |
 

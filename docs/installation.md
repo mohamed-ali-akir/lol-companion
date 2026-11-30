@@ -57,12 +57,14 @@ Les tests et l'essai de bout en bout tournent aussi sur GitHub à **chaque envoi
 des actions GitHub, sous forme de pull requests testées comme le reste : rien ne change sans qu'on les fusionne.
 Une version majeure (ex. Electron 45) arrive seule : lire ses changements cassants avant de l'accepter.
 
-**Failles connues** (`npm audit`, 29/11/2026) : l'appli livrée n'en a aucune. Lancer `npm audit` **sans** `--omit=dev` :
+**Failles connues** (`npm audit`, 30/11/2026) : l'appli livrée n'en a aucune. Lancer `npm audit` **sans** `--omit=dev` :
 Electron est rangé dans les `devDependencies` mais il est livré avec l'appli, et `--omit=dev` ne le regarde pas (la
 44.9.0 avait une faille haute, GHSA-jr5w-w6x2-84p9 ; passée en 44.11.6). `npm audit fix` (sans `--force`) a mis à jour
 les outils de fabrication le 29/11/2026 (electron-builder 26.18, `undici`, `fast-uri`, `tar`...) ; `http-cache-semantics`
-reste forcé en 4.3.0 (`overrides` de `package.json`). Restent 6 alertes « modérées », toutes dues à `minimatch`
-(GHSA-g3hv-75wg-m249, corrigée seulement dans minimatch 11, qu'electron-builder 26 n'accepte pas encore) : il ne sert
+reste forcé en 4.3.0 (`overrides` de `package.json`). electron-updater, livré avec l'appli, est en 6.8.12 depuis le
+30/11/2026 (nom du fichier de mise à jour en cache vérifié, redirections bornées). Restent 6 alertes « modérées », toutes dues à `minimatch`
+(GHSA-g3hv-75wg-m249, corrigée seulement dans minimatch 11 ; au 30/11/2026, aucune version d'electron-builder, même la
+27 en préversion, ne l'accepte) : il ne sert
 qu'à fabriquer l'installateur et n'est pas livré avec l'appli. Ne pas lancer `npm audit fix --force` : il
 fait **redescendre** electron-builder en 25.1.
 
