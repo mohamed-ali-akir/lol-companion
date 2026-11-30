@@ -10,10 +10,10 @@ const https = require("https");
 const os = require("os");
 const path = require("path");
 const certificat = require("./fixtures/certificat-test.js");
-const C = require("../challenge.js");
-const S = require("../selection.js");
-const P = require("../parties.js");
-const { extraireParties, recupererCompteClient } = require("../lcu.js");
+const C = require("../lol/challenge.js");
+const S = require("../lol/selection.js");
+const P = require("../lol/parties.js");
+const { extraireParties, recupererCompteClient } = require("../lol/lcu.js");
 
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const AATROX = 266, AHRI = 103, AKALI = 84, ELISE = 60, EVELYNN = 28, KAISA = 145, ZED = 238;

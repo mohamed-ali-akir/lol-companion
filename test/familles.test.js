@@ -1,7 +1,7 @@
 // Tests des familles de builds (plusieurs sets d'objets) : catégories des objets, combinaisons, Kayn, seuils.
 const test = require("node:test");
 const assert = require("node:assert");
-const F = require("../familles.js");
+const F = require("../lol/familles.js");
 
 // Objets de test avec leurs catégories (comme dans /lol-game-data/assets/v1/items.json).
 const BOTTES = 3047;

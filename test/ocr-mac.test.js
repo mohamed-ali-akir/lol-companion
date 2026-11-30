@@ -7,7 +7,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { execFileSync } = require("child_process");
-const O = require("../ocr.js");
+const O = require("../en-jeu/ocr.js");
 
 const SCRIPT_IMAGE = String.raw`
 ObjC.import("AppKit");
@@ -69,8 +69,8 @@ function run(argv) {
 }`;
 
 test("Mac : chaîne complète des pings (image.js + Vision) sur un faux chat aux couleurs du jeu", { skip: process.platform !== "darwin" && "seulement sur Mac" }, async () => {
-  const I = require("../image.js");
-  const P = require("../pings.js");
+  const I = require("../en-jeu/image.js");
+  const P = require("../en-jeu/pings.js");
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), "lol-chat-mac-"));
   const capture = path.join(dossier, "chat.png");
   const propre = path.join(dossier, "propre.png");

@@ -7,8 +7,8 @@ const os = require("os");
 const path = require("path");
 const { WebSocketServer } = require("ws");
 const certificat = require("./fixtures/certificat-test.js");
-const A = require("../acceptation.js");
-const { surveillerClient, EVENEMENT_READY_CHECK } = require("../surveillance.js");
+const A = require("../lol/acceptation.js");
+const { surveillerClient, EVENEMENT_READY_CHECK } = require("../lol/surveillance.js");
 
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const enCours = (reponse = "None") => ({ state: "InProgress", playerResponse: reponse, timer: 1 });

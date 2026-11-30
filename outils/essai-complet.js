@@ -158,7 +158,7 @@ async function photographier(fenetre, nom) {
 // Le vrai jeu n'est jamais regardé (même s'il tourne sur ce PC) et rien n'est demandé à Internet : les fonctions de
 // deadlock-jeu.js sont remplacées (deadlock.js les appelle au moment voulu), et fetch répond pour api.deadlock-api.com.
 let deadlockLanceFaux = false;
-const deadlockJeu = require(path.join(PROJET, "deadlock-jeu.js"));
+const deadlockJeu = require(path.join(PROJET, "deadlock", "deadlock-jeu.js"));
 deadlockJeu.deadlockLance = async () => deadlockLanceFaux;
 deadlockJeu.compteSteam = async () => ({ accountId: 123456, pseudo: "Joueur" });
 deadlockJeu.dossierSteam = async () => path.join(os.tmpdir(), "lol-essai-steam-absent");

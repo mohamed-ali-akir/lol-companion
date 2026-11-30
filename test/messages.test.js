@@ -1,9 +1,9 @@
 // Tests des messages de la page et de la fenêtre du jeu (messages.js), avec un faux ipcMain et de faux services.
 const test = require("node:test");
 const assert = require("node:assert");
-const M = require("../messages.js");
-const { ErreurClient } = require("../lcu.js");
-const { ErreurStockage } = require("../stockage.js");
+const M = require("../appli/messages.js");
+const { ErreurClient } = require("../lol/lcu.js");
+const { ErreurStockage } = require("../appli/stockage.js");
 
 const PAGE = { sender: "page" };
 const OVERLAY = { sender: "overlay" };
@@ -240,7 +240,7 @@ test("canaux : la liste est stable (preload.js et preload-overlay.js en dépende
 });
 
 test("mode Deadlock : état, onglets et réglages passent par deadlock.js ; héros vérifié ; erreur du site lisible", async () => {
-  const { ErreurDeadlockApi } = require("../deadlock-api.js");
+  const { ErreurDeadlockApi } = require("../deadlock/deadlock-api.js");
   const appels = [];
   const deadlock = {
     etat: async () => ({ lance: true }),

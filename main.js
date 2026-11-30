@@ -9,39 +9,39 @@
 // En arrière-plan (fenêtre cachée), l'appli reste dans la zone de notification de Windows
 // et continue de surveiller le client (voir la partie "Arrière-plan" en bas de ce fichier).
 const { app, BrowserWindow, Menu, Tray, nativeImage, ipcMain, protocol, Notification, screen, shell, systemPreferences, desktopCapturer } = require("electron");
-const { creerEnJeu } = require("./en-jeu.js"); // fenêtre transparente par-dessus le jeu : augments, chronos des sorts
+const { creerEnJeu } = require("./en-jeu/en-jeu.js"); // fenêtre transparente par-dessus le jeu : augments, chronos des sorts
 const path = require("path");
 const os = require("os"); // os.uptime() : depuis quand le Mac est allumé (démarrage réduit)
-const { recupererCompteClient, lireToutHistorique } = require("./lcu.js");
-const { creerStockage, DOSSIER_JEU_PAR_DEFAUT } = require("./stockage.js");
-const { surveillerClient } = require("./surveillance.js");
-const { creerProgression, creerPoint, riotIdDe } = require("./progression.js");
+const { recupererCompteClient, lireToutHistorique } = require("./lol/lcu.js");
+const { creerStockage, DOSSIER_JEU_PAR_DEFAUT } = require("./appli/stockage.js");
+const { surveillerClient } = require("./lol/surveillance.js");
+const { creerProgression, creerPoint, riotIdDe } = require("./lol/progression.js");
 const { xpDuCompte } = require("./src/calculs.js"); // même calcul d'XP que la page
-const { creerAcceptation, accepterReadyCheck, leagueAuPremierPlan } = require("./acceptation.js");
-const { creerSelectionAuto, effectuerAction, lireChampionsAutorises } = require("./selection.js");
-const { lireRecommandations, appliquerPage, monChampion } = require("./runes.js");
-const { creerLecteurArammayhem } = require("./arammayhem.js");
-const { creerSondage, etatPreparation, decisionChienDeGarde } = require("./sondage.js");
-const { creerJournal } = require("./journal.js");
-const { creerBuildAuto, lirePartie, appliquerSet, remettreSets, appliquerSorts } = require("./build.js");
-const { creerSauvegardeSets } = require("./sauvegarde-sets.js"); // tes sets, copiés avant d'être retirés du client
-const { creerLecteurOpgg } = require("./opgg.js");
-const { creerStatsBuild } = require("./stats-build.js");
-const { creerLecteurLolalytics } = require("./lolalytics.js");
-const { creerHistoriqueParties } = require("./parties.js");
-const { creerConseillerDraft } = require("./draft.js");
-const { creerChallenge } = require("./challenge.js"); // onglet Challenge : top 3 en Arena avec tous les champions
-const { recupererMaitrise, creerSuiviMaitrise, mettreAJourSuivi, moyennesParChampion } = require("./maitrise.js");
-const { surProbleme } = require("./fichiers.js"); // écriture sûre des fichiers de données
-const { migrerDonnees } = require("./migrations.js"); // version du format des fichiers de données
-const { creerMajAppli } = require("./maj-appli.js"); // mise à jour de l'appli (au lancement, puis en arrière-plan)
-const { brancherMessages, verrouillerNavigation, reponseErreur } = require("./messages.js"); // messages de la page et de la fenêtre du jeu
-const { creerDeadlock } = require("./deadlock.js"); // mode Deadlock : jeu lancé, historique et stats (deadlock-api.com)
-const { creerLecteurDeadlock } = require("./deadlock-api.js");
-const { creerDonneesDeadlock } = require("./deadlock-donnees.js");
-const { creerLecteurEcran, preparerIcone } = require("./deadlock-ecran.js"); // héros de la partie repérés sur l'écran
-const { DEADLOCK } = require("./donnees-jeu.js");
-const { routeIcone, creerCacheIcones, chargerImageClient, PROTOCOLE_ICONES, creerLecteurProfils, lireFicheChampion } = require("./champions.js");
+const { creerAcceptation, accepterReadyCheck, leagueAuPremierPlan } = require("./lol/acceptation.js");
+const { creerSelectionAuto, effectuerAction, lireChampionsAutorises } = require("./lol/selection.js");
+const { lireRecommandations, appliquerPage, monChampion } = require("./lol/runes.js");
+const { creerLecteurArammayhem } = require("./sites/arammayhem.js");
+const { creerSondage, etatPreparation, decisionChienDeGarde } = require("./lol/sondage.js");
+const { creerJournal } = require("./appli/journal.js");
+const { creerBuildAuto, lirePartie, appliquerSet, remettreSets, appliquerSorts } = require("./lol/build.js");
+const { creerSauvegardeSets } = require("./lol/sauvegarde-sets.js"); // tes sets, copiés avant d'être retirés du client
+const { creerLecteurOpgg } = require("./sites/opgg.js");
+const { creerStatsBuild } = require("./lol/stats-build.js");
+const { creerLecteurLolalytics } = require("./sites/lolalytics.js");
+const { creerHistoriqueParties } = require("./lol/parties.js");
+const { creerConseillerDraft } = require("./lol/draft.js");
+const { creerChallenge } = require("./lol/challenge.js"); // onglet Challenge : top 3 en Arena avec tous les champions
+const { recupererMaitrise, creerSuiviMaitrise, mettreAJourSuivi, moyennesParChampion } = require("./lol/maitrise.js");
+const { surProbleme } = require("./appli/fichiers.js"); // écriture sûre des fichiers de données
+const { migrerDonnees } = require("./appli/migrations.js"); // version du format des fichiers de données
+const { creerMajAppli } = require("./appli/maj-appli.js"); // mise à jour de l'appli (au lancement, puis en arrière-plan)
+const { brancherMessages, verrouillerNavigation, reponseErreur } = require("./appli/messages.js"); // messages de la page et de la fenêtre du jeu
+const { creerDeadlock } = require("./deadlock/deadlock.js"); // mode Deadlock : jeu lancé, historique et stats (deadlock-api.com)
+const { creerLecteurDeadlock } = require("./deadlock/deadlock-api.js");
+const { creerDonneesDeadlock } = require("./deadlock/deadlock-donnees.js");
+const { creerLecteurEcran, preparerIcone } = require("./deadlock/deadlock-ecran.js"); // héros de la partie repérés sur l'écran
+const { DEADLOCK } = require("./lol/donnees-jeu.js");
+const { routeIcone, creerCacheIcones, chargerImageClient, PROTOCOLE_ICONES, creerLecteurProfils, lireFicheChampion } = require("./lol/champions.js");
 const {
   actionFermeture,
   parametresDemarrageWindows,
@@ -55,7 +55,7 @@ const {
   modeleMenuMac,
   dossierDonneesImpose,
   ID_APPLI_WINDOWS,
-} = require("./arriere-plan.js");
+} = require("./appli/arriere-plan.js");
 
 // Dossier des réglages fixé AVANT tout usage (verrou « une seule copie », stockage, journal) : le « name » de
 // package.json a changé, mais les données des installations existantes restent où elles sont (arriere-plan.js).

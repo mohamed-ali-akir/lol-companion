@@ -5,7 +5,7 @@ const assert = require("node:assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const J = require("../deadlock-jeu.js");
+const J = require("../deadlock/deadlock-jeu.js");
 
 // Vraie sortie de `tasklist /FO CSV /NH /FI "IMAGENAME eq deadlock.exe"` (27/10/2026), et celle quand il est fermé.
 const TASKLIST_LANCE = '"deadlock.exe","24680","Console","1","2 145 320 K"\r\n';

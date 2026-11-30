@@ -6,8 +6,8 @@ const assert = require("node:assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { extraireParties } = require("../lcu.js");
-const P = require("../parties.js");
+const { extraireParties } = require("../lol/lcu.js");
+const P = require("../lol/parties.js");
 const C = require("../src/calculs.js");
 
 const MIN = 60 * 1000;

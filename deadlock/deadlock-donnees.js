@@ -12,7 +12,7 @@
  * Lecture tolérante : une valeur abîmée est ignorée, un fichier illisible repart de zéro (et le journal le dit).
  */
 const path = require("path");
-const { lireJson, ecrireJson } = require("./fichiers.js");
+const { lireJson, ecrireJson } = require("../appli/fichiers.js");
 
 const SESSION_MIN_MS = 30 * 1000;
 const SESSIONS_MAX = 5000;

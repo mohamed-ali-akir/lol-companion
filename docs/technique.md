@@ -307,57 +307,62 @@ selon le niveau atteint.
 
 ```
 lol-companion/
-├── main.js            # Processus principal : fenêtre, surveillance, notifications ; branche les autres modules
-├── messages.js        # Messages de la page et de la fenêtre du jeu (ipcMain) : origine vérifiée, erreurs notées
-├── en-jeu.js          # Par-dessus le jeu : fenêtre transparente, stats des augments, chronos des sorts (branchement)
-├── preload.js         # Pont sécurisé entre la page et main.js (contextBridge)
-├── lcu.js             # Lecture du client League (lockfile, API locale, historique, import)
-├── surveillance.js    # Écoute du client en direct (WebSocket)
-├── stockage.js        # Réglages (config.json)
-├── progression.js     # Courbe de progression (progression.json)
-├── parties.js         # Historique local des parties (parties.json)
-├── sauvegarde-sets.js # Copie de tes sets d'objets avant qu'ils soient retirés du client (sets-sauvegarde.json)
-├── champions.js       # Noms et icônes des champions (protocole lcu-image), pour plusieurs onglets et l'overlay
-├── maitrise.js        # Maîtrise : lecture tolérante, mesure des points par partie (maitrise.json)
-├── acceptation.js     # Acceptation automatique + détection du premier plan
-├── selection.js       # Pick et ban automatiques (rôle, listes, champions disponibles, délais)
-├── challenge.js       # Challenge Arena : top 3 avec tous les champions (progression, prochain champion, liste du pick)
-├── draft.js           # Conseiller de draft : picks verrouillés, score (matchups, synergies, confort), suivi
-├── build.js           # Build : classement des objets, page de runes, set d'objets, logique automatique
-├── stats-build.js     # Stats de build d'un champion : mode (la Faille, sauf en Arena), rôle, OP.GG, Lolalytics, set Rank 1 (testé)
-├── internet.js        # Règles communes des appels à Internet : User-Agent honnête, cache de 3 h, délai, erreurs
-├── opgg.js            # Statistiques d'OP.GG (Internet) : runes, sorts, objets en secours ; lecture du format, cache
-├── familles.js        # Familles de builds d'un champion (combattant, létalité...) : un set d'objets chacune ; Kayn rouge / bleu
-├── lolalytics.js      # Lolalytics (Internet) : objets emplacement par emplacement, tier list, matchups, synergies, augments Arena ; cache
-├── donnees-jeu.js     # Données du jeu qui changent avec les patchs (files, recharges des sorts, objets Arena) : une seule source datée
-├── sorts.js           # Chronos des sorts d'invocateur adverses : recharges, accélération, clics du panneau en jeu
-├── pings.js           # Pings des sorts lus dans le chat : capture, OCR, reconnaissance « ChampionEnnemi Sort »
-├── image.js           # Images PNG (lecture, écriture) et nettoyage de la zone du chat avant l'OCR
-├── jeu.js             # Lecture de la partie en cours (API locale « Live Client Data ») : temps de jeu, joueurs
-├── adversaires.js     # Build adapté à l'équipe adverse : profils des ennemis (client), bottes et objets anti-tank (testé)
-├── augments.js        # Augments ARAM Mayhem et Arena, objets prismatiques : reconnaissance des cartes, étiquettes, surveillance
-├── ocr.js             # Lecture de texte à l'écran : OCR de Windows (PowerShell) ou de macOS (screencapture + Vision)
-├── arammayhem.js      # Notes des augments ARAM Mayhem (arammayhem.com, Internet) : lecture des pages, cache
-├── sondage.js         # Deuxième canal : interroge le client toutes les secondes ; état « prête / pas prête »
-├── fichiers.js        # Écriture sûre des fichiers de données (temporaire + renommage, copie .bak relue si abîmé)
-├── migrations.js      # Version du format des fichiers de données, migrations au démarrage (copie de sécurité avant)
-├── journal.js         # Journal sur le disque (journal.txt), taille limitée
-├── mise-a-jour.js     # Mise à jour automatique (electron-updater, Releases GitHub) : vérification, bandeau, installation
-├── maj-appli.js       # Mise à jour côté Electron : au lancement (petite fenêtre), puis en arrière-plan ; Mac : vérification
-├── preload-overlay.js # Pont de la fenêtre transparente par-dessus le jeu : augments, chronos des sorts (src/overlay.html)
-├── runes.js           # Runes : page « LoL Companion », runes recommandées par Riot (secours)
-├── arriere-plan.js    # Arrière-plan : la croix, le démarrage de Windows, le menu de l'icône (fonctions pures)
+├── main.js             # Processus principal : fenêtre, surveillance, notifications ; branche les autres modules
+├── preload.js          # Pont sécurisé entre la page et main.js (contextBridge)
+├── preload-overlay.js  # Pont de la fenêtre transparente par-dessus le jeu : augments, chronos des sorts (src/overlay.html)
+├── appli/              # Fonctionnement de l'appli de bureau : réglages, fichiers, Internet, journal, mises à jour, messages
+│   ├── messages.js       # Messages de la page et de la fenêtre du jeu (ipcMain) : origine vérifiée, erreurs notées
+│   ├── stockage.js       # Réglages (config.json)
+│   ├── fichiers.js       # Écriture sûre des fichiers de données (temporaire + renommage, copie .bak relue si abîmé)
+│   ├── migrations.js     # Version du format des fichiers de données, migrations au démarrage (copie de sécurité avant)
+│   ├── journal.js        # Journal sur le disque (journal.txt), taille limitée
+│   ├── internet.js       # Règles communes des appels à Internet : User-Agent honnête, cache de 3 h, délai, erreurs
+│   ├── mise-a-jour.js    # Mise à jour automatique (electron-updater, Releases GitHub) : vérification, bandeau, installation
+│   ├── maj-appli.js      # Mise à jour côté Electron : au lancement (petite fenêtre), puis en arrière-plan ; Mac : vérification
+│   ├── arriere-plan.js   # Arrière-plan : la croix, le démarrage de Windows, le menu de l'icône (fonctions pures)
+│   └── statistiques.js   # Taux de victoire prudent (Wilson), partagé par le build de LoL et le mode Deadlock
+├── lol/                # League of Legends : lecture du client, onglets, build, sélection
+│   ├── lcu.js            # Lecture du client League (lockfile, API locale, historique, import)
+│   ├── surveillance.js   # Écoute du client en direct (WebSocket)
+│   ├── sondage.js        # Deuxième canal : interroge le client toutes les secondes ; état « prête / pas prête »
+│   ├── progression.js    # Courbe de progression (progression.json)
+│   ├── parties.js        # Historique local des parties (parties.json)
+│   ├── sauvegarde-sets.js # Copie de tes sets d'objets avant qu'ils soient retirés du client (sets-sauvegarde.json)
+│   ├── champions.js      # Noms et icônes des champions (protocole lcu-image), pour plusieurs onglets et l'overlay
+│   ├── maitrise.js       # Maîtrise : lecture tolérante, mesure des points par partie (maitrise.json)
+│   ├── acceptation.js    # Acceptation automatique + détection du premier plan
+│   ├── selection.js      # Pick et ban automatiques (rôle, listes, champions disponibles, délais)
+│   ├── challenge.js      # Challenge Arena : top 3 avec tous les champions (progression, prochain champion, liste du pick)
+│   ├── draft.js          # Conseiller de draft : picks verrouillés, score (matchups, synergies, confort), suivi
+│   ├── build.js          # Build : classement des objets, page de runes, set d'objets, logique automatique
+│   ├── stats-build.js    # Stats de build d'un champion : mode (la Faille, sauf en Arena), rôle, OP.GG, Lolalytics, set Rank 1 (testé)
+│   ├── runes.js          # Runes : page « LoL Companion », runes recommandées par Riot (secours)
+│   ├── familles.js       # Familles de builds d'un champion (combattant, létalité...) : un set d'objets chacune ; Kayn rouge / bleu
+│   ├── adversaires.js    # Build adapté à l'équipe adverse : profils des ennemis (client), bottes et objets anti-tank (testé)
+│   └── donnees-jeu.js    # Données du jeu qui changent avec les patchs (files, recharges des sorts, objets Arena) : une seule source datée
+├── en-jeu/             # Par-dessus le jeu : fenêtre transparente, augments, chronos des sorts, OCR
+│   ├── en-jeu.js         # Par-dessus le jeu : fenêtre transparente, stats des augments, chronos des sorts (branchement)
+│   ├── jeu.js            # Lecture de la partie en cours (API locale « Live Client Data ») : temps de jeu, joueurs
+│   ├── augments.js       # Augments ARAM Mayhem et Arena, objets prismatiques : reconnaissance des cartes, étiquettes, surveillance
+│   ├── sorts.js          # Chronos des sorts d'invocateur adverses : recharges, accélération, clics du panneau en jeu
+│   ├── pings.js          # Pings des sorts lus dans le chat : capture, OCR, reconnaissance « ChampionEnnemi Sort »
+│   ├── image.js          # Images PNG (lecture, écriture) et nettoyage de la zone du chat avant l'OCR
+│   └── ocr.js            # Lecture de texte à l'écran : OCR de Windows (PowerShell) ou de macOS (screencapture + Vision)
+├── sites/              # Sites lus sur Internet (lecture seule, cache)
+│   ├── opgg.js           # Statistiques d'OP.GG (Internet) : runes, sorts, objets en secours ; lecture du format, cache
+│   ├── lolalytics.js     # Lolalytics (Internet) : objets emplacement par emplacement, tier list, matchups, synergies, augments Arena ; cache
+│   └── arammayhem.js     # Notes des augments ARAM Mayhem (arammayhem.com, Internet) : lecture des pages, cache
+├── deadlock/           # Mode Deadlock
+│   ├── deadlock.js       # Mode Deadlock : le service (jeu lancé, historique, héros, build, envoi des parties) (testé)
+│   ├── deadlock-jeu.js   # Deadlock sur ce PC : jeu lancé (tasklist), compte Steam, parties du cache de Steam (testé)
+│   ├── deadlock-api.js   # deadlock-api.com (Internet) : historique, détail d'une partie, stats des héros et des objets, envoi des parties
+│   ├── deadlock-ecran.js # Mode Deadlock : héros de la partie reconnus sur la bande du haut de l'écran (testé)
+│   ├── deadlock-stats.js # Mode Deadlock : calculs purs (tes parties, détail d'une partie, tier list, mise à jour, build, contres, temps de jeu)
+│   └── deadlock-donnees.js # deadlock.json : tes sessions de jeu et les parties déjà envoyées (écriture sûre)
 ├── assets/            # Icône de l'appli (icon.ico, icon.png, tray.png) : fenêtre, zone de notification, installateur
 ├── outils/reparer-electron.ps1 # Dépannage de l'installation d'Electron sous Windows (voir Installation)
 ├── outils/essai-complet.js # Essai de bout en bout sur un faux client (npm run essai) ; refait aussi les captures du README
 ├── outils/sonde.js    # Sonde des sites lus par l'appli (npm run sonde, et chaque jour sur GitHub)
-├── deadlock.js        # Mode Deadlock : le service (jeu lancé, historique, héros, build, envoi des parties) (testé)
-├── deadlock-jeu.js    # Deadlock sur ce PC : jeu lancé (tasklist), compte Steam, parties du cache de Steam (testé)
-├── deadlock-api.js    # deadlock-api.com (Internet) : historique, détail d'une partie, stats des héros et des objets, envoi des parties
-├── deadlock-ecran.js  # Mode Deadlock : héros de la partie reconnus sur la bande du haut de l'écran (testé)
-├── deadlock-stats.js  # Mode Deadlock : calculs purs (tes parties, détail d'une partie, tier list, mise à jour, build, contres, temps de jeu)
-├── deadlock-donnees.js # deadlock.json : tes sessions de jeu et les parties déjà envoyées (écriture sûre)
-├── statistiques.js    # Taux de victoire prudent (Wilson), partagé par le build de LoL et le mode Deadlock
 ├── docs/              # Documentation détaillée (fonctionnalités, installation, technique, sécurité) et captures
 ├── docs/prompt-selection-auto.md # Cahier des charges du pick et ban automatiques
 ├── src/

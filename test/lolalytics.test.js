@@ -1,7 +1,7 @@
 // Tests de la lecture de Lolalytics : noms, adresses, format Qwik de la page, options par emplacement, appel (sans Internet).
 const test = require("node:test");
 const assert = require("node:assert");
-const L = require("../lolalytics.js");
+const L = require("../sites/lolalytics.js");
 
 /**
  * Fausse page au format Qwik de Lolalytics (vérifié le 02/10/2026) : un tableau "objs" où chaque valeur
