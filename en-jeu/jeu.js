@@ -65,11 +65,12 @@ function monJoueur(actif, joueurs) {
   return joueurs.find((j) => j && [j.riotId, j.summonerName, j.riotIdGameName].some((n) => miens.has(simplifier(n)))) || null;
 }
 
+/** Nom interne du champion d'un joueur de la partie : "MonkeyKing" depuis "game_character_displayname_MonkeyKing". */
+const aliasChampion = (joueur) => String((joueur && joueur.rawChampionName) || "").replace(/^game_character_displayname_/, "");
+
 /** Nom interne de ton champion dans la partie (« MonkeyKing »), d'après rawChampionName, ou null. */
 function monAlias(actif, joueurs) {
-  const moi = monJoueur(actif, joueurs);
-  const alias = moi ? String(moi.rawChampionName || "").replace(/^game_character_displayname_/, "") : "";
-  return alias || null;
+  return aliasChampion(monJoueur(actif, joueurs)) || null;
 }
 
 /** Réponse de /liveclientdata/allgamedata -> { tempsS, evenements, joueurs, actif }, ou null si illisible. */
@@ -164,6 +165,7 @@ module.exports = {
   PORT_JEU,
   monJoueur,
   monAlias,
+  aliasChampion,
   estFaille,
   equipesDesJoueurs,
   monEquipe,
