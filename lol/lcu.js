@@ -17,6 +17,7 @@
 const fs = require("fs");
 const https = require("https");
 const path = require("path");
+const { FILES: FILES_JEU } = require("./donnees-jeu.js");
 
 // Adresse fixe : on ne se connecte JAMAIS ailleurs qu'à son propre ordinateur.
 const HOTE_LOCAL = "127.0.0.1";
@@ -35,10 +36,11 @@ const ROUTE_COMPTE = "/lol-summoner/v1/current-summoner";
 const ROUTE_HISTORIQUE = "/lol-match-history/v1/products/lol/current-summoner/matches";
 const NB_PARTIES_HISTORIQUE = 50; // le client ne garde de toute façon que les parties récentes
 
-// Numéros des files de jeu (liste officielle : https://static.developer.riotgames.com/docs/lol/queues.json).
+// Numéros des files de jeu suivies par le résumé (liste officielle : https://static.developer.riotgames.com/docs/lol/queues.json).
 // Vérifié le 30/09/2026 : 2400 "ARAM: Mayhem", 450 "5v5 ARAM games", 480 "Swiftplay Games", 400 "5v5 Draft Pick games".
+// Celle de l'ARAM Mayhem vient de donnees-jeu.js, comme pour les augments : une seule valeur à tenir à jour.
 const FILES = {
-  mayhem: 2400, // ARAM du Chaos (ARAM: Mayhem)
+  mayhem: FILES_JEU.mayhem, // ARAM du Chaos (ARAM: Mayhem)
   aram: 450, // ARAM classique (Abîme hurlant)
   swiftplay: 480, // Swiftplay (Faille de l'invocateur, parties courtes)
   draft: 400, // Faille de l'invocateur, partie normale en Draft
