@@ -211,6 +211,13 @@ test("consulter un build : demande vérifiée ; les deux sites en panne -> erreu
   for (const mauvaise of [null, {}, { championId: 0 }, { championId: -3 }, { championId: 1.5 }, { championId: "abc" }]) {
     assert.strictEqual(M.lireDemandeBuild(mauvaise), null);
   }
+  // Seulement les 5 rôles : un nom du prototype (« toString ») ou un rôle inventé ne passe pas.
+  for (const role of ["toString", "constructor", "__proto__", "mid", "Middle", 3, ["top"]]) {
+    assert.strictEqual(M.lireDemandeBuild({ championId: 103, role }).role, null, String(role));
+  }
+  for (const role of ["top", "jungle", "middle", "bottom", "utility"]) {
+    assert.strictEqual(M.lireDemandeBuild({ championId: 103, role }).role, role);
+  }
   const { ipc } = brancher();
   assert.deepStrictEqual(await ipc.demander("build:consulter", PAGE, { championId: 0 }), { ok: false, erreur: "Choisis un champion." });
   const r = await ipc.demander("build:consulter", PAGE, { championId: 103 });

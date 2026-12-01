@@ -35,7 +35,8 @@ const URL_LOLALYTICS = "https://lolalytics.com";
 const URL_API = "https://a1.lolalytics.com"; // synergies (conseiller de draft)
 
 const EXCEPTIONS_NOMS = { monkeyking: "wukong" };
-const VOIES = { top: "top", jungle: "jungle", middle: "middle", bottom: "bottom", utility: "support" };
+// Tables sans prototype : un rôle ou une voie reçu d'ailleurs (« toString », « constructor ») n'y trouve rien.
+const VOIES = Object.assign(Object.create(null), { top: "top", jungle: "jungle", middle: "middle", bottom: "bottom", utility: "support" });
 const PAS_DE_BOTTES = 9999; // option "No Boots" de Lolalytics
 
 class ErreurLolalytics extends Error {}
@@ -110,7 +111,7 @@ function extraireDonnees(html) {
 }
 
 // Voies de Lolalytics -> rôles du client (l'inverse de VOIES).
-const ROLES_DEPUIS_VOIE = Object.fromEntries(Object.entries(VOIES).map(([role, voie]) => [voie, role]));
+const ROLES_DEPUIS_VOIE = Object.assign(Object.create(null), Object.fromEntries(Object.entries(VOIES).map(([role, voie]) => [voie, role])));
 
 /**
  * Rôle principal du champion d'après Lolalytics (« jungle » pour Kha'Zix), ou null.

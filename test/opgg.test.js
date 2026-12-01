@@ -62,6 +62,7 @@ test("noms, positions et modes au format d'OP.GG", () => {
   assert.strictEqual(O.positionOpgg("middle", "ranked"), "mid");
   assert.strictEqual(O.positionOpgg("bottom", "ranked"), "adc");
   assert.strictEqual(O.positionOpgg("utility", "flex"), "support");
+  assert.strictEqual(O.positionOpgg("toString", "ranked"), null); // jamais une fonction du prototype
   assert.strictEqual(O.positionOpgg(null, "aram"), "mid"); // ARAM : OP.GG exige une position, "all" est refusé
   assert.strictEqual(O.positionOpgg(null, "ranked"), null);
   assert.strictEqual(O.modeOpgg({ map: { id: 12 }, gameData: { queue: { gameMode: "ARAM" } } }), "aram");
