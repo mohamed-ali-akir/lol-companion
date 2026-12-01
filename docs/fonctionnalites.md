@@ -183,7 +183,9 @@ achète, puis on choisit l'objet). L'onglet Build peut aussi afficher le build A
   du n° 1 du classement d'OP.GG, qui ne donne que l'inventaire de fin de partie : pas d'ordre d'achat, donc pas
   d'Objet 1, 2, 3.
 
-Tes autres pages de runes et sets (Porofessor...) ne sont jamais modifiés. Tu peux aussi **consulter le build** de
+Tes autres pages de runes ne sont jamais modifiées. Tes autres sets d'objets (Porofessor...) sont copiés puis retirés
+du client, pour que la boutique ne propose que ceux de LoL Companion : le bouton **« Remettre mes anciens sets »** les
+remet. Tu peux aussi **consulter le build** de
 n'importe quel champion, rôle et mode, sans rien appliquer.
 
 ### En jeu
@@ -211,7 +213,7 @@ peut rien afficher par-dessus. L'onglet Build le rappelle.
 
 ### Mode Deadlock (27/10/2026)
 Quand **Deadlock** (Valve) est lancé, l'appli passe toute seule en **mode Deadlock** et s'appelle alors **Deadlock Companion**
-(titre et nom de la fenêtre) : autres onglets (Accueil, Héros, Build), couleurs du jeu. Elle revient à League of Legends quand League se connecte (et que Deadlock est fermé), ou avec
+(titre et nom de la fenêtre) : autres onglets (Accueil, En partie, Héros, Build), couleurs du jeu. Elle revient à League of Legends quand League se connecte (et que Deadlock est fermé), ou avec
 les boutons **« League of Legends / Deadlock »** en haut, qui marchent aussi jeu fermé. Le dernier onglet ouvert de
 chaque jeu est retenu.
 

@@ -14,7 +14,7 @@
  *  - les réglages de la session (début de session, alertes de pause) ;
  *  - les réglages de l'arrière-plan (fermer = réduire, démarrage avec Windows) ;
  *  - si l'assistant de première ouverture a déjà été vu (assistantVu) ;
- *  - les réglages du mode Deadlock (envoi des parties du cache de Steam, désactivé par défaut ; niveau des stats).
+ *  - les réglages du mode Deadlock (niveau des stats, héros repérés sur l'écran : deadlock.js, normaliserReglagesDeadlock).
  * L'appli n'utilise plus de clé API Riot.
  */
 const path = require("path");
@@ -227,7 +227,7 @@ function creerStockage({ dossier, plateforme = process.platform }) {
     if (Number.isInteger(id)) modifier({ pageRunes: id });
   }
 
-  /** Réglages du mode Deadlock (deadlock.js) : envoi des parties désactivé par défaut, niveau des stats. */
+  /** Réglages du mode Deadlock (deadlock.js) : niveau des stats, héros repérés sur l'écran. */
   function reglagesDeadlock() {
     return normaliserReglagesDeadlock(lire().deadlock);
   }
