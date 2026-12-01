@@ -21,6 +21,7 @@ const { ErreurLolalytics } = require("../sites/lolalytics.js");
 const { ErreurDeadlockApi } = require("../deadlock/deadlock-api.js");
 const { assemblerBuild } = require("../lol/build.js");
 const { riotIdDe } = require("../lol/progression.js");
+const { ROLES } = require("../lol/selection.js");
 
 // Erreurs « prévues » : leur message est déjà fait pour être lu par le joueur.
 const ERREURS_PREVUES = [ErreurClient, ErreurStockage, ErreurOpgg, ErreurLolalytics, ErreurDeadlockApi];
@@ -49,7 +50,9 @@ async function essayer(action) {
 function lireDemandeBuild(demande) {
   const championId = Number(demande && demande.championId);
   if (!Number.isInteger(championId) || championId <= 0) return null;
-  const role = typeof demande.role === "string" && demande.role ? demande.role : null;
+  // Un des 5 rôles, sinon aucun : le rôle sert de clé dans les tables des sites (VOIES, POSITIONS), et « toString »
+  // y trouverait une fonction du prototype, recopiée ensuite dans l'adresse de la page.
+  const role = ROLES.includes(demande.role) ? demande.role : null;
   const mode = demande.mode === "aram" || demande.mode === "arena" ? demande.mode : "ranked";
   return { championId, role, mode };
 }

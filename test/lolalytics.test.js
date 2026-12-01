@@ -47,6 +47,7 @@ test("adresses : voie du joueur en Faille, tous les rangs en ARAM / URF", () => 
   assert.strictEqual(L.adresseBuild({ alias: "Hwei", role: "middle", mode: "aram" }), "https://lolalytics.com/lol/hwei/aram/build/?tier=all");
   assert.strictEqual(L.adresseBuild({ alias: "Hwei", role: null, mode: "urf" }), "https://lolalytics.com/lol/hwei/urf/build/?tier=all");
   assert.strictEqual(L.adresseBuild({ alias: "", role: "top", mode: "ranked" }), null);
+  assert.strictEqual(L.adresseBuild({ alias: "Lux", role: "toString", mode: "ranked" }), "https://lolalytics.com/lol/lux/build/");
 });
 
 test("page Qwik : les numéros en base 36 sont résolus en vraies valeurs", () => {
@@ -97,7 +98,7 @@ function fauxSite(reponses) {
     appels.push({ url, options });
     const r = reponses.shift();
     if (r instanceof Error) throw r;
-    return { ok: r.status === 200, status: r.status, text: async () => r.texte };
+    return new Response(r.texte, { status: r.status });
   };
   return { appels, appeler };
 }
@@ -302,5 +303,6 @@ test("voie habituelle : lue dans l'en-tête de la page (Riot ne la donne plus), 
   assert.strictEqual(voie("jungle"), "jungle");
   assert.strictEqual(voie("support"), "utility");
   assert.strictEqual(voie("all"), null, "voie inconnue : rien");
+  assert.strictEqual(voie("constructor"), null, "nom du prototype : rien");
   assert.strictEqual(L.extraireDonnees(pageQwik(HWEI)).voieHabituelle, null, "pas d'en-tête : rien");
 });

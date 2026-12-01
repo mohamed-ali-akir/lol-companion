@@ -16,6 +16,7 @@ permissions:
 jobs:
   tests:
     runs-on: windows-latest
+    timeout-minutes: 15
     # (Depuis Electron 42, Electron n'est plus téléchargé à l'installation mais au premier lancement :
     #  les tests, qui n'ouvrent pas l'appli, ne le téléchargent donc plus du tout.)
     steps:

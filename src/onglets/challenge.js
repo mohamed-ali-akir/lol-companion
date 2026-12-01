@@ -1,7 +1,7 @@
 /*
  * Onglet "Challenge" : top 3 en Arena avec tous les champions, dans l'ordre alphabétique
  * -------------------------------------------------------------------------------------
- * Tout est calculé par main.js (challenge.js, à la racine) depuis tes parties enregistrées (parties.json) :
+ * Tout est calculé par main.js (lol/challenge.js) depuis tes parties enregistrées (parties.json) :
  * cette page ne fait qu'afficher la progression, le prochain champion et les deux listes (restants, faits).
  * La case « Choisir automatiquement le prochain champion » est enregistrée par main.js (clé "challenge" de config.json) ;
  * le pick lui-même est fait par selection.js, avec ses garde-fous, seulement en Arena.

@@ -63,6 +63,42 @@ test("lectures répétées du jeu : une seule connexion TLS réutilisée (suivi 
   }
 });
 
+test("lecture : un jeu qui s'arrête au milieu, répond goutte à goutte ou trop lourd -> null, jamais en suspens", async () => {
+  const essai = async (repondre, options) => {
+    const jeu = await fauxJeu(repondre);
+    const debut = Date.now();
+    let garde;
+    try {
+      const lu = await Promise.race([J.lireJeu({ port: jeu.port, ...options }), new Promise((ok) => (garde = setTimeout(() => ok("en suspens"), 8000)))]);
+      return { lu, ms: Date.now() - debut };
+    } finally {
+      clearTimeout(garde);
+      jeu.serveur.closeAllConnections();
+      await jeu.fermer();
+    }
+  };
+  // En-têtes envoyés puis plus rien : coupé par le silence de la connexion (2 s), même sans délai total proche.
+  const arretee = await essai((_q, r) => {
+    r.writeHead(200);
+    r.write('{"gameData":');
+  }, { delaiTotalMs: 60000 });
+  assert.strictEqual(arretee.lu, null);
+  // Un octet tous les 100 ms : jamais de silence, coupé par le délai total.
+  const goutte = await essai((_q, r) => {
+    r.writeHead(200);
+    const minuteur = setInterval(() => r.write(" "), 100);
+    r.on("close", () => clearInterval(minuteur));
+  }, { delaiTotalMs: 600 });
+  assert.strictEqual(goutte.lu, null);
+  assert.ok(goutte.ms < 3000, `${goutte.ms} ms`);
+  // Plus lourd que la limite : coupé sans attendre la fin.
+  const lourde = await essai((_q, r) => {
+    r.writeHead(200);
+    r.end(JSON.stringify({ gameData: { gameTime: 10 }, remplissage: "x".repeat(5000) }));
+  }, { tailleMax: 1000 });
+  assert.strictEqual(lourde.lu, null);
+});
+
 test("lecture : /liveclientdata/allgamedata -> temps, événements, joueurs, moi ; null si pas de partie ou illisible", async () => {
   const chemins = [];
   const jeu = await fauxJeu((requete, reponse) => {

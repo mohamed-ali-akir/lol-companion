@@ -40,7 +40,8 @@ const CHAMPS_DEMANDES = [
 ];
 
 // Rôles du client -> positions d'OP.GG.
-const POSITIONS = { top: "top", jungle: "jungle", middle: "mid", bottom: "adc", utility: "support" };
+// Sans prototype : un rôle « toString » n'y trouve rien.
+const POSITIONS = Object.assign(Object.create(null), { top: "top", jungle: "jungle", middle: "mid", bottom: "adc", utility: "support" });
 
 class ErreurOpgg extends Error {}
 

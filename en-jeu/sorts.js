@@ -18,7 +18,7 @@
  *                  summonerSpells: { summonerSpellOne: { rawDisplayName: "GeneratedTip_SummonerSpell_SummonerFlash_DisplayName" }, summonerSpellTwo } }]
  * Aucun pseudo n'est affiché : seulement les champions.
  */
-const { lireJeu, monEquipe } = require("./jeu.js");
+const { lireJeu, monEquipe, aliasChampion } = require("./jeu.js");
 const { NOMS_SORTS, pingDepuisLigne, creerCompteurPings } = require("./pings.js"); // pings des sorts lus dans le chat
 
 /**
@@ -68,9 +68,6 @@ function rechargeS(cle, { tempsS = 0, niveau = 1, hate = 0 } = {}) {
   }
   return base / (1 + Math.max(0, Number(hate) || 0) / 100);
 }
-
-/** "MonkeyKing" depuis "game_character_displayname_MonkeyKing". */
-const aliasChampion = (joueur) => String(joueur.rawChampionName || "").replace(/^game_character_displayname_/, "");
 
 /**
  * Les 5 adversaires, dans l'ordre des postes : [{ cle, alias, niveau, hate, sorts: [{ id, cle, nom }] }].

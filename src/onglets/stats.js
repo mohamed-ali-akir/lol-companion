@@ -40,11 +40,9 @@ const texteKda = (k) => (k.parfait ? `Parfait (${formatNombre(Math.round(k.valeu
 const surParties = (n) => `sur ${formatNombre(n)} partie${n > 1 ? "s" : ""}`;
 const texteSerie = (s) => (s ? `${s.longueur} ${s.victoire ? "victoire" : "défaite"}${s.longueur > 1 ? "s" : ""}` : "—");
 
+/** element() de commun.js, avec le texte avant la classe (plus lisible dans les tableaux). */
 function cellule(balise, texte, classe) {
-  const e = document.createElement(balise);
-  if (classe) e.className = classe;
-  if (texte !== undefined) e.textContent = texte;
-  return e;
+  return element(balise, classe, texte);
 }
 
 /** Cellule "champion" d'un tableau : icône + nom. (Le flex est sur un bloc intérieur : une cellule

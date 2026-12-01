@@ -37,6 +37,7 @@ const { lireLockfile, lireJson, lireJsonOuNull, appelerClient, ErreurClient } = 
 const { monChampion, pageDepuisRecommandation, nomsPage } = require("./runes.js");
 const { picksVerrouilles } = require("./draft.js");
 const { ENNEMIS_MIN, profilEquipe, adapterEtapes } = require("./adversaires.js");
+const { cleSet } = require("./sauvegarde-sets.js"); // même clé que la sauvegarde des sets
 const { scorePrudent } = require("../appli/statistiques.js"); // taux de victoire prudent (Wilson), partagé avec Deadlock
 const PREFIXE_UID_RANK1 = "1c0a9a10-0000-4000-9000-"; // identifiant du set « Champion Rank 1 » (les autres sets : ...-8000-)
 
@@ -334,8 +335,6 @@ function fusionnerSets(nouveaux) {
   return ajouts.map((s, i) => ({ ...s, sortrank: i })).reverse(); // le premier : sortrank 0, tout à la fin
 }
 
-/** Clé d'un set : son identifiant, ou à défaut son titre (un set sans identifiant ni titre est comparé en entier). */
-const cleSet = (s) => (typeof s.uid === "string" && s.uid ? `uid:${s.uid}` : typeof s.title === "string" ? `titre:${s.title}` : JSON.stringify(s));
 
 /**
  * Anciens sets remis dans le client (bouton « Remettre mes anciens sets ») : les sets du client restent (les nôtres

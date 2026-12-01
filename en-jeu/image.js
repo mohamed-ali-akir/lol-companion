@@ -13,6 +13,7 @@ const zlib = require("zlib");
 
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const CANAUX = { 0: 1, 2: 3, 4: 2, 6: 4 }; // type de couleur PNG -> nombre de canaux (gris, RVB, gris+alpha, RVBA)
+const COTE_MAX = 16384; // bien au-delà d'un écran 8K : au-delà, l'image n'est pas une de nos captures
 
 class ErreurImage extends Error {}
 
@@ -43,6 +44,7 @@ function lirePng(donnees) {
     const contenu = buf.subarray(pos + 8, pos + 8 + taille);
     if (contenu.length < taille) throw new ErreurImage("Image PNG coupée.");
     if (type === "IHDR") {
+      if (contenu.length < 13) throw new ErreurImage("Image PNG sans en-tête.");
       entete = { largeur: contenu.readUInt32BE(0), hauteur: contenu.readUInt32BE(4), profondeur: contenu[8], couleur: contenu[9], entrelace: contenu[12] };
     } else if (type === "IDAT") {
       morceaux.push(contenu);
@@ -55,9 +57,11 @@ function lirePng(donnees) {
   const canaux = CANAUX[entete.couleur];
   if (entete.profondeur !== 8 || !canaux || entete.entrelace !== 0) throw new ErreurImage("Format d'image PNG non pris en charge.");
   const { largeur, hauteur } = entete;
+  if (largeur < 1 || hauteur < 1 || largeur > COTE_MAX || hauteur > COTE_MAX) throw new ErreurImage("Image PNG trop grande.");
   let brut;
   try {
-    brut = zlib.inflateSync(Buffer.concat(morceaux));
+    // Jamais plus que la taille annoncée par l'en-tête : quelques Ko compressés ne gonflent pas en Go de mémoire.
+    brut = zlib.inflateSync(Buffer.concat(morceaux), { maxOutputLength: hauteur * (largeur * canaux + 1) });
   } catch {
     throw new ErreurImage("Image PNG abîmée.");
   }

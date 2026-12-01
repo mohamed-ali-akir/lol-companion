@@ -756,7 +756,6 @@ function texteDuree(secondes) {
 // Temps passé sur le jeu (comme wol.gg, mais sans clé API) : compté + estimé
 // ---------------------------------------------------------------------------
 
-const REMAKE_S = 5 * 60; // moins de 5 minutes : remake, pas compté
 const DUREE_PARTIE_PAR_DEFAUT_MIN = 25; // sans parties enregistrées, une partie moyenne
 
 /**
@@ -771,7 +770,7 @@ const DUREE_PARTIE_PAR_DEFAUT_MIN = 25; // sans parties enregistrées, une parti
  * Renvoie null s'il n'y a ni compte ni partie.
  */
 function tempsDeJeu({ parties, compte, maintenant = Date.now() }) {
-  const vraies = (Array.isArray(parties) ? parties : []).filter((p) => p && Number.isFinite(p.dureeS) && p.dureeS >= REMAKE_S);
+  const vraies = (Array.isArray(parties) ? parties : []).filter((p) => p && Number.isFinite(p.dureeS) && p.dureeS >= DUREE_REMAKE_S);
   const niveauValide = compte && Number.isInteger(compte.niveau) && compte.niveau >= 1;
   if (!niveauValide && vraies.length === 0) return null;
 

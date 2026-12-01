@@ -14,6 +14,7 @@
 const path = require("path");
 const { lireJson, ecrireJson } = require("../appli/fichiers.js");
 
+/** Clé d'un set : son identifiant, ou à défaut son titre (un set sans identifiant ni titre est comparé en entier). */
 const cleSet = (s) => (typeof s.uid === "string" && s.uid ? `uid:${s.uid}` : typeof s.title === "string" ? `titre:${s.title}` : JSON.stringify(s));
 const estSet = (s) => Boolean(s) && typeof s === "object" && !Array.isArray(s);
 
@@ -60,4 +61,4 @@ function creerSauvegardeSets({ dossier }) {
   return { ajouter, setsDu };
 }
 
-module.exports = { creerSauvegardeSets, sauvegardeValide, ajouterSets };
+module.exports = { creerSauvegardeSets, sauvegardeValide, ajouterSets, cleSet };

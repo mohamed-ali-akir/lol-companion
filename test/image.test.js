@@ -44,6 +44,16 @@ function fabriquerPng({ largeur, hauteur, couleur, pixels, filtre = 0 }) {
   ]);
 }
 
+/** Un morceau PNG (longueur, type, contenu, CRC). */
+function morceauDe(type, contenu) {
+  const l = Buffer.alloc(4);
+  l.writeUInt32BE(contenu.length);
+  const tc = Buffer.concat([Buffer.from(type, "latin1"), contenu]);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(I.crc32(tc));
+  return Buffer.concat([l, tc, crc]);
+}
+
 const aleatoire = (n, graine = 7) => Buffer.from(Array.from({ length: n }, (_, i) => (i * 97 + graine * 31 + ((i * i) % 13)) & 0xff));
 
 test("lirePng : les 5 filtres PNG et les 4 types de couleur donnent les bons pixels", () => {
@@ -69,6 +79,26 @@ test("lirePng : erreurs claires (pas un PNG, coupé, format non pris en charge, 
   const abime = Buffer.from(bon);
   abime.fill(0, abime.indexOf("IDAT") + 4, abime.indexOf("IDAT") + 10);
   assert.throws(() => I.lirePng(abime), I.ErreurImage);
+  // En-tête trop court : message clair, pas une RangeError.
+  const court = Buffer.from(bon);
+  court.writeUInt32BE(4, 8);
+  assert.throws(() => I.lirePng(court), I.ErreurImage);
+});
+
+test("lirePng : taille bornée (dimensions annoncées, données qui gonflent au-delà de l'image)", () => {
+  const bon = fabriquerPng({ largeur: 2, hauteur: 2, couleur: 2, pixels: aleatoire(12) });
+  const geante = Buffer.from(bon);
+  geante.writeUInt32BE(100000, 16); // largeur annoncée : 100 000 pixels
+  assert.throws(() => I.lirePng(geante), /trop grande/);
+  // 1 pixel annoncé, mais 64 Mo de zéros compressés (environ 64 Ko) : refusé sans tout décompresser.
+  const bombe = Buffer.concat([
+    bon.subarray(0, bon.indexOf("IDAT") - 4),
+    morceauDe("IDAT", zlib.deflateSync(Buffer.alloc(64 * 1024 * 1024))),
+    morceauDe("IEND", Buffer.alloc(0)),
+  ]);
+  bombe.writeUInt32BE(1, 16);
+  bombe.writeUInt32BE(1, 20);
+  assert.throws(() => I.lirePng(bombe), I.ErreurImage);
 });
 
 test("ecrirePngGris : relu à l'identique", () => {

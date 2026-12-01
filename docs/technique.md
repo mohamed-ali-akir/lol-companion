@@ -6,8 +6,8 @@ Technologies, dialogue avec le client League, choix techniques, calcul d'XP et s
 
 ## Technologies
 
-- **Electron 44** : l'interface web devient une appli de bureau (passé de la 38, plus maintenue, à la 44.9 le
-  17/10/2026 ; aucune fonction supprimée entre-temps n'était utilisée par l'appli)
+- **Electron 44** : l'interface web devient une appli de bureau (passé de la 38, plus maintenue, à la 44 le
+  17/10/2026 ; aucune fonction supprimée entre-temps n'était utilisée par l'appli ; 44.11.6 depuis le 29/11/2026)
 - **HTML / CSS / JavaScript** sans framework ; graphiques en **SVG dessinés à la main**
 - **ws** : connexion WebSocket au client League
 - **electron-updater** : mise à jour automatique depuis les Releases GitHub (ajoutée le 11/10/2026 avec l'accord du propriétaire)
@@ -37,14 +37,15 @@ temporaire dans le fichier `lockfile` de son dossier d'installation. L'appli lit
 | `GET /lol-gameflow/v1/session` | Carte et mode de la partie (Faille / Abîme hurlant, classée / ARAM / URF) pour le build |
 | `GET /lol-perks/v1/pages`, `GET /lol-perks/v1/inventory` | Tes pages de runes, place disponible |
 | `POST /lol-perks/v1/pages`, `DELETE /lol-perks/v1/pages/<id>` | Créer / remplacer la page « LoL Companion » (modifie le client, désactivé par défaut ; jamais tes autres pages) |
-| `GET` / `PUT /lol-item-sets/v1/item-sets/<summonerId>/sets` | Sets d'objets : on garde seulement les sets « LoL Companion - Champion » du champion actuel (un par façon de le jouer) et son set « Champion Rank 1 » (reconnu par son identifiant), tes autres sets sont renvoyés tels quels (modifie le client, désactivé par défaut) |
+| `GET` / `PUT /lol-item-sets/v1/item-sets/<summonerId>/sets` | Sets d'objets : on garde seulement les sets « LoL Companion - Champion » du champion actuel (un par façon de le jouer) et son set « Champion Rank 1 » (reconnu par son identifiant) ; tes autres sets sont d'abord copiés dans `sets-sauvegarde.json`, puis retirés du client (bouton « Remettre mes anciens sets » pour les remettre) (modifie le client, désactivé par défaut) |
 
-**Seules connexions à Internet : les statistiques de builds (OP.GG et Lolalytics).** Le client ne fournit aucune
+**Connexions à Internet du mode League : les statistiques de builds (OP.GG, Lolalytics, arammayhem.com).** Les autres :
+deadlock-api.com pour le mode Deadlock, et les Releases GitHub pour la mise à jour. Le client ne fournit aucune
 statistique d'objets (`recommendedItemDefaults` est vide). Si tu coches « Récupérer le build de mon champion »
 (onglet Build), l'appli envoie **seulement** le champion, le rôle et le mode (jamais ton Riot ID), avec les
 certificats vérifiés normalement et les réponses gardées 3 h en mémoire. Ces règles communes (User-Agent honnête,
-cache de 3 h, 20 s d'attente au plus, messages d'erreur) sont écrites une seule fois, dans `internet.js`, et
-utilisées par OP.GG, Lolalytics et arammayhem.com :
+cache de 3 h, 20 s d'attente au plus, réponse de 16 Mo au plus, messages d'erreur) sont écrites une seule fois, dans
+`internet.js`, et utilisées par OP.GG, Lolalytics, arammayhem.com, deadlock-api.com et la vérification Mac des versions :
 - `opgg.js` interroge le serveur public qu'OP.GG met à disposition des applis
   ([OP.GG MCP Server](https://github.com/opgginc/opgg-mcp)) : `POST https://mcp-api.op.gg/mcp`, outil
   `lol_get_champion_analysis` (runes, sorts, et objets si Lolalytics ne répond pas). Il ne donne qu'une combinaison
@@ -233,8 +234,8 @@ inattendu n'est jamais une raison de planter, l'appli affiche ce qu'elle a.
     rarement la bonne ; League of Graphs (source de Porofessor) refuse les accès automatiques. Pas d'API : pages
     publiques (robots.txt « Allow: / »), User-Agent honnête, cache 3 h. Noms en anglais : jeu en anglais requis ;
   - affichage : fenêtre transparente toujours au premier plan, qui **laisse passer les clics** (`setIgnoreMouseEvents`)
-    et ne prend jamais la main au jeu (`focusable: false`, `showInactive`), avec son propre pont (`preload-overlay.js`,
-    une seule fonction) ; étiquette à 19 % de la hauteur de l'écran sous le titre, dans le bas vide de la carte.
+    et ne prend jamais la main au jeu (`focusable: false`, `showInactive`), avec son propre pont (`preload-overlay.js` :
+    étiquettes, panneau des sorts et souris, rien d'autre) ; étiquette à 19 % de la hauteur de l'écran sous le titre, dans le bas vide de la carte.
 - **Augments Arena** (19/10/2026, mêmes fichiers) : même lecture d'écran pendant une Arena (files 1700 / 1710, mode
   `CHERRY` : le nom interne de l'Arena, dont l'ARAM Mayhem reprend les cartes). Seule la source des stats change :
   - **Lolalytics** (`lolalytics.js`, `donneesArena`) : page Arena de ton champion
@@ -361,19 +362,22 @@ lol-companion/
 │   └── deadlock-donnees.js # deadlock.json : tes sessions de jeu et les parties déjà envoyées (écriture sûre)
 ├── assets/            # Icône de l'appli (icon.ico, icon.png, tray.png) : fenêtre, zone de notification, installateur
 ├── outils/reparer-electron.ps1 # Dépannage de l'installation d'Electron sous Windows (voir Installation)
+├── outils/build-local.js # Fabrication de l'installateur sur ce PC (npm run build:local)
 ├── outils/essai-complet.js # Essai de bout en bout sur un faux client (npm run essai) ; refait aussi les captures du README
 ├── outils/sonde.js    # Sonde des sites lus par l'appli (npm run sonde, et chaque jour sur GitHub)
 ├── docs/              # Documentation détaillée (fonctionnalités, installation, technique, sécurité) et captures
 ├── docs/prompt-selection-auto.md # Cahier des charges du pick et ban automatiques
 ├── src/
 │   ├── index.html     # Interface : carte "Ton compte", barre d'onglets, un panneau par onglet
+│   ├── overlay.html, overlay.js, overlay.css # Fenêtre transparente par-dessus le jeu (étiquettes, panneau des sorts)
+│   ├── maj-demarrage.html # Petite fenêtre affichée pendant l'installation d'une mise à jour au lancement
 │   ├── style.css      # Design
 │   ├── calculs.js     # Calculs purs (XP, modes, stats, maîtrise, session, dernière partie) : page, main.js et tests
 │   ├── commun.js      # État partagé, petits outils, mettreAJour() qui redessine tous les onglets
 │   ├── onglets/       # Un fichier par onglet (+ compte.js : carte du compte, session.js : session,
 │   │                  #   derniere-partie.js : résumé d'après-partie, assistant.js : assistant de première ouverture,
-│   │                  #   challenge.js : onglet Challenge ; deadlock-accueil.js, deadlock-heros.js,
-│   │                  #   deadlock-build.js : mode Deadlock ; onglets.js : barre d'onglets et choix du jeu)
+│   │                  #   challenge.js : onglet Challenge ; deadlock-accueil.js, deadlock-direct.js (En partie),
+│   │                  #   deadlock-heros.js, deadlock-build.js : mode Deadlock ; onglets.js : barre d'onglets et choix du jeu)
 │   └── app.js         # Démarrage : branche tout (explique l'ordre de chargement)
 └── test/              # Un fichier de tests par module, faux client dans chaque test réseau, certificat de test
 ```

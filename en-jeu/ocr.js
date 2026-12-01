@@ -18,6 +18,7 @@ const os = require("os");
 const path = require("path");
 
 const DELAI_MAX_MS = 8000;
+const TAILLE_MAX_REPONSE = 4 * 1024 * 1024; // même limite que la sortie lue sur Mac (maxBuffer)
 
 // Script PowerShell. %LANGUE% est remplacé par la langue du jeu (ex. "en-US"), vérifiée avant.
 const SCRIPT = String.raw`
@@ -131,33 +132,33 @@ function lireReponse(ligne) {
  */
 function creerLecteurEcran({ langue = "en-US", lancer = spawn, plateforme = process.platform, echelle = () => 1 } = {}) {
   if (plateforme === "darwin") return creerLecteurEcranMac({ langue, echelle }); // Mac : screencapture + Vision
-  let processus = null;
-  let tampon = "";
-  let pret = null; // promesse : le script a fini de démarrer
-  const enAttente = []; // { resoudre, rejeter, minuterie }
+  // Le PowerShell en cours et ce qu'il doit encore répondre : { processus, pret, tampon, enAttente }, ou null.
+  // Chaque PowerShell garde SES demandes : un ancien processus qui finit de s'arrêter ne touche plus au suivant.
+  let courant = null;
 
   function demarrer() {
     if (plateforme !== "win32") throw new Error("La lecture d'écran ne marche que sous Windows et sur Mac.");
-    processus = lancer("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", commandeEncodee(langue)], {
+    const processus = lancer("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", commandeEncodee(langue)], {
       windowsHide: true,
       stdio: ["pipe", "pipe", "ignore"],
     });
-    tampon = "";
-    pret = new Promise((resoudre, rejeter) => {
+    const etat = { processus, pret: null, tampon: "", enAttente: [], arrete: false }; // enAttente : { resoudre, rejeter, minuterie }
+    courant = etat;
+    etat.pret = new Promise((resoudre, rejeter) => {
       const minuterie = setTimeout(() => {
         rejeter(new Error("La lecture d'écran n'a pas pu démarrer."));
-        arreter();
+        arreter(etat);
       }, 15000);
-      enAttente.push({ resoudre, rejeter, demarrage: true, minuterie });
+      etat.enAttente.push({ resoudre, rejeter, demarrage: true, minuterie });
     });
     processus.stdout.on("data", (morceau) => {
-      tampon += morceau.toString("utf8");
+      etat.tampon += morceau.toString("utf8");
       let fin;
-      while ((fin = tampon.indexOf("\n")) >= 0) {
-        const ligne = tampon.slice(0, fin).trim();
-        tampon = tampon.slice(fin + 1);
+      while ((fin = etat.tampon.indexOf("\n")) >= 0) {
+        const ligne = etat.tampon.slice(0, fin).trim();
+        etat.tampon = etat.tampon.slice(fin + 1);
         if (!ligne) continue;
-        const attente = enAttente.shift();
+        const attente = etat.enAttente.shift();
         if (!attente) continue;
         clearTimeout(attente.minuterie);
         const reponse = lireReponse(ligne);
@@ -165,42 +166,46 @@ function creerLecteurEcran({ langue = "en-US", lancer = spawn, plateforme = proc
         else if (reponse.erreur) attente.rejeter(new Error(`Lecture d'écran impossible : ${reponse.erreur}`));
         else attente.resoudre(attente.demarrage || !("lignes" in reponse) ? reponse : reponse.lignes); // capture : { capture: true }
       }
+      // Une réponse tient en quelques Ko : un PowerShell qui écrirait sans jamais finir sa ligne est arrêté.
+      if (etat.tampon.length > TAILLE_MAX_REPONSE) arreter(etat);
     });
-    const fini = () => {
-      processus = null;
-      while (enAttente.length) {
-        const a = enAttente.shift();
-        clearTimeout(a.minuterie);
-        a.rejeter(new Error("La lecture d'écran s'est arrêtée."));
-      }
-    };
-    processus.on("exit", fini);
-    processus.on("error", fini);
+    processus.on("exit", () => arreter(etat));
+    processus.on("error", () => arreter(etat));
+    // PowerShell fermé pendant une écriture (EPIPE) : sans cet écouteur, l'erreur ferait tomber le processus principal.
+    processus.stdin.on("error", () => arreter(etat));
   }
 
   async function demander(demande) {
-    if (!processus) demarrer();
-    await pret;
+    if (!courant) demarrer();
+    const etat = courant;
+    await etat.pret;
+    if (courant !== etat) throw new Error("La lecture d'écran s'est arrêtée."); // arrêtée pendant le démarrage
     return new Promise((resoudre, rejeter) => {
       const minuterie = setTimeout(() => {
         rejeter(new Error("La lecture d'écran ne répond pas."));
-        arreter(); // on repartira de zéro à la prochaine demande
+        arreter(etat); // on repartira de zéro à la prochaine demande
       }, DELAI_MAX_MS);
-      enAttente.push({ resoudre, rejeter, minuterie });
-      processus.stdin.write(`${JSON.stringify(demande)}\n`);
+      etat.enAttente.push({ resoudre, rejeter, minuterie });
+      etat.processus.stdin.write(`${JSON.stringify(demande)}\n`);
     });
   }
 
-  function arreter() {
-    if (processus) {
-      try {
-        processus.stdin.end();
-        processus.kill();
-      } catch {
-        // déjà arrêté
-      }
+  /** Arrête un PowerShell (le courant par défaut) : ses demandes en attente échouent tout de suite. */
+  function arreter(etat = courant) {
+    if (!etat || etat.arrete) return; // déjà arrêté : « exit » arrive après kill(), on ne recommence pas
+    etat.arrete = true;
+    if (courant === etat) courant = null;
+    while (etat.enAttente.length) {
+      const a = etat.enAttente.shift();
+      clearTimeout(a.minuterie);
+      a.rejeter(new Error("La lecture d'écran s'est arrêtée."));
     }
-    processus = null;
+    try {
+      etat.processus.stdin.end();
+      etat.processus.kill();
+    } catch {
+      // déjà arrêté
+    }
   }
 
   const zoneEntiere = (zone) => ({ x: Math.round(zone.x), y: Math.round(zone.y), largeur: Math.round(zone.largeur), hauteur: Math.round(zone.hauteur) });

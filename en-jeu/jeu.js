@@ -17,6 +17,10 @@ const https = require("https");
 const CARTE_FAILLE = 11;
 const PORT_JEU = 2999;
 const DELAI_MAX_MS = 2000;
+// Limites de la lecture entière : le délai ci-dessus ne compte que les silences de la connexion, et une réponse
+// arrêtée au milieu laissait la lecture en suspens (la lecture partagée attendait alors toute la partie).
+const DELAI_TOTAL_MS = 5000;
+const TAILLE_MAX_OCTETS = 8 * 1024 * 1024; // une partie entière pèse quelques centaines de Ko
 
 // Même règle que lcu.js : certificat de Riot accepté UNIQUEMENT dans cet agent, UNIQUEMENT pour 127.0.0.1.
 // Un seul agent pour le module, connexion gardée ouverte : le suivi des sorts lit le jeu toutes les secondes.
@@ -61,11 +65,12 @@ function monJoueur(actif, joueurs) {
   return joueurs.find((j) => j && [j.riotId, j.summonerName, j.riotIdGameName].some((n) => miens.has(simplifier(n)))) || null;
 }
 
+/** Nom interne du champion d'un joueur de la partie : "MonkeyKing" depuis "game_character_displayname_MonkeyKing". */
+const aliasChampion = (joueur) => String((joueur && joueur.rawChampionName) || "").replace(/^game_character_displayname_/, "");
+
 /** Nom interne de ton champion dans la partie (« MonkeyKing »), d'après rawChampionName, ou null. */
 function monAlias(actif, joueurs) {
-  const moi = monJoueur(actif, joueurs);
-  const alias = moi ? String(moi.rawChampionName || "").replace(/^game_character_displayname_/, "") : "";
-  return alias || null;
+  return aliasChampion(monJoueur(actif, joueurs)) || null;
 }
 
 /** Réponse de /liveclientdata/allgamedata -> { tempsS, evenements, joueurs, actif }, ou null si illisible. */
@@ -79,26 +84,49 @@ function lireDonneesJeu(donnees) {
 
 // --- Lecture du jeu ------------------------------------------------------------------------------
 
-/** État de la partie : { tempsS, evenements, joueurs, actif }, ou null (pas de partie, chargement, réponse illisible). */
-function lireJeu({ port = PORT_JEU } = {}) {
+/**
+ * État de la partie : { tempsS, evenements, joueurs, actif }, ou null (pas de partie, chargement, réponse illisible,
+ * trop lente ou trop lourde). Se termine toujours, au plus tard après delaiTotalMs.
+ */
+function lireJeu({ port = PORT_JEU, delaiTotalMs = DELAI_TOTAL_MS, tailleMax = TAILLE_MAX_OCTETS } = {}) {
   return new Promise((resoudre) => {
+    let finie = false;
+    const finir = (valeur) => {
+      if (finie) return;
+      finie = true;
+      clearTimeout(minuteur);
+      resoudre(valeur);
+    };
     const requete = https.get(
       { host: "127.0.0.1", port, path: "/liveclientdata/allgamedata", agent: agentLocal, timeout: DELAI_MAX_MS },
       (reponse) => {
         const morceaux = [];
-        reponse.on("data", (m) => morceaux.push(m));
+        let taille = 0;
+        reponse.on("data", (m) => {
+          taille += m.length;
+          if (taille > tailleMax) {
+            requete.destroy();
+            return finir(null);
+          }
+          morceaux.push(m);
+        });
         reponse.on("end", () => {
-          if (reponse.statusCode !== 200) return resoudre(null);
+          if (reponse.statusCode !== 200) return finir(null);
           try {
-            resoudre(lireDonneesJeu(JSON.parse(Buffer.concat(morceaux).toString("utf8"))));
+            finir(lireDonneesJeu(JSON.parse(Buffer.concat(morceaux).toString("utf8"))));
           } catch {
-            resoudre(null);
+            finir(null);
           }
         });
       }
     );
+    const minuteur = setTimeout(() => {
+      requete.destroy();
+      finir(null);
+    }, delaiTotalMs);
     requete.on("timeout", () => requete.destroy());
-    requete.on("error", () => resoudre(null)); // jeu pas encore prêt (chargement) : on réessaiera
+    requete.on("error", () => finir(null)); // jeu pas encore prêt (chargement) : on réessaiera
+    requete.on("close", () => finir(null)); // connexion coupée avant la fin de la réponse : rien à lire
   });
 }
 
@@ -137,6 +165,7 @@ module.exports = {
   PORT_JEU,
   monJoueur,
   monAlias,
+  aliasChampion,
   estFaille,
   equipesDesJoueurs,
   monEquipe,

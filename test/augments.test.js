@@ -179,7 +179,7 @@ function fauxSite(pages) {
     appels.push({ url, options });
     const page = pages[url];
     if (page instanceof Error) throw page;
-    return page === undefined ? { ok: false, status: 404, text: async () => "" } : { ok: true, status: 200, text: async () => page };
+    return page === undefined ? new Response("", { status: 404 }) : new Response(page);
   };
   return { appels, appeler };
 }
@@ -296,6 +296,87 @@ test("lecture d'écran : langue du jeu -> langue de l'OCR, commande encodée, r�
 test("lecture d'écran hors Windows : erreur claire", async () => {
   const lecteur = O.creerLecteurEcran({ plateforme: "linux" });
   await assert.rejects(lecteur.lire({ x: 0, y: 0, largeur: 10, hauteur: 10 }), /que sous Windows/);
+});
+
+// --- Windows : faux PowerShell (rien n'est lancé pendant les tests) ---------------------------------
+
+/** Faux processus PowerShell : stdout qu'on remplit, stdin qui note les demandes (ou échoue comme un tuyau fermé). */
+function fauxPowershell() {
+  const { EventEmitter } = require("events");
+  const { PassThrough, Writable } = require("stream");
+  const p = new EventEmitter();
+  p.demandes = [];
+  p.tuyauFerme = false;
+  p.stdout = new PassThrough();
+  p.stdin = new Writable({
+    write(morceau, _codage, suite) {
+      if (p.tuyauFerme) return suite(Object.assign(new Error("write EPIPE"), { code: "EPIPE" }));
+      p.demandes.push(JSON.parse(morceau.toString()));
+      suite();
+    },
+  });
+  p.kill = () => setTimeout(() => p.emit("exit", 1), 10); // comme un vrai processus : « exit » arrive un peu après
+  p.repondre = (objet) => p.stdout.write(`${JSON.stringify(objet)}\n`);
+  return p;
+}
+
+function lecteurWindows() {
+  const lances = [];
+  const lecteur = O.creerLecteurEcran({
+    plateforme: "win32",
+    lancer: () => {
+      const p = fauxPowershell();
+      lances.push(p);
+      return p;
+    },
+  });
+  return { lecteur, lances };
+}
+
+const ZONE = { x: 0, y: 0, largeur: 10, hauteur: 10 };
+const tour = () => new Promise((ok) => setImmediate(ok));
+
+test("Windows : un PowerShell, une demande par ligne, une réponse par ligne", async () => {
+  const { lecteur, lances } = lecteurWindows();
+  const lecture = lecteur.lire(ZONE);
+  lances[0].repondre({ pret: true });
+  await tour();
+  assert.deepStrictEqual(lances[0].demandes, [ZONE]);
+  lances[0].repondre({ lignes: [{ texte: "Goliath", x: 1, y: 2, largeur: 3, hauteur: 4 }] });
+  assert.deepStrictEqual(await lecture, [{ texte: "Goliath", x: 1, y: 2, largeur: 3, hauteur: 4 }]);
+  lecteur.arreter();
+});
+
+test("Windows : PowerShell fermé pendant une écriture (EPIPE) -> erreur claire, pas de plantage ; on relance", async () => {
+  const { lecteur, lances } = lecteurWindows();
+  const lecture = lecteur.lire(ZONE);
+  lances[0].tuyauFerme = true;
+  lances[0].repondre({ pret: true });
+  await assert.rejects(lecture, /s'est arrêtée/);
+  // La demande suivante démarre un nouveau PowerShell, que la fin de l'ancien ne dérange pas.
+  const suivante = lecteur.lire(ZONE);
+  assert.strictEqual(lances.length, 2);
+  lances[1].repondre({ pret: true });
+  await tour();
+  lances[1].repondre({ lignes: [] });
+  assert.deepStrictEqual(await suivante, []);
+  lecteur.arreter();
+});
+
+test("Windows : arrêt pendant le démarrage -> la demande échoue tout de suite, le PowerShell suivant n'est pas touché", async () => {
+  const { lecteur, lances } = lecteurWindows();
+  const premiere = lecteur.lire(ZONE);
+  lecteur.arreter(); // ex. fin de la partie pendant que PowerShell démarre
+  const seconde = lecteur.lire(ZONE); // relancée aussitôt : un nouveau PowerShell
+  assert.strictEqual(lances.length, 2);
+  await assert.rejects(premiere, /s'est arrêtée/);
+  assert.deepStrictEqual(lances[0].demandes, [], "rien n'est écrit à un PowerShell arrêté");
+  lances[1].repondre({ pret: true });
+  await tour();
+  await new Promise((ok) => setTimeout(ok, 30)); // l'ancien PowerShell finit de s'arrêter (« exit ») entre-temps
+  lances[1].repondre({ lignes: [] });
+  assert.deepStrictEqual(await seconde, []);
+  lecteur.arreter();
 });
 
 // --- Mac : screencapture + Vision (faux programmes : rien n'est capturé pendant les tests) ---------
