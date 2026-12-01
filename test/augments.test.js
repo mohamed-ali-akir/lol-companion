@@ -179,7 +179,7 @@ function fauxSite(pages) {
     appels.push({ url, options });
     const page = pages[url];
     if (page instanceof Error) throw page;
-    return page === undefined ? { ok: false, status: 404, text: async () => "" } : { ok: true, status: 200, text: async () => page };
+    return page === undefined ? new Response("", { status: 404 }) : new Response(page);
   };
   return { appels, appeler };
 }

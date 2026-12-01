@@ -98,7 +98,7 @@ function fauxSite(reponses) {
     appels.push({ url, options });
     const r = reponses.shift();
     if (r instanceof Error) throw r;
-    return { ok: r.status === 200, status: r.status, text: async () => r.texte };
+    return new Response(r.texte, { status: r.status });
   };
   return { appels, appeler };
 }
