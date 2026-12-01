@@ -22,6 +22,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { lirePng, ecrirePngGris, nettoyerChat } = require("./image.js");
+const { distance } = require("./augments.js"); // distance d'édition : une seule copie, celle des augments
 
 // Noms des sorts dans le chat, en plus de celui donné par le jeu dans sa langue (API officielle) : anglais et
 // français, avec leurs variantes (Téléportation déchaînée après 10 min, Châtiments améliorés).
@@ -53,17 +54,6 @@ function normaliser(texte) {
  */
 function plier(texte) {
   return texte.replace(/rn|nn/g, "m").replace(/[l1|]/g, "i").replace(/0/g, "o");
-}
-
-/** Distance d'édition : nombre de lettres à ajouter, enlever ou changer pour passer de a à b. */
-function distance(a, b) {
-  let precedente = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    const ligne = [i];
-    for (let j = 1; j <= b.length; j++) ligne[j] = Math.min(precedente[j] + 1, ligne[j - 1] + 1, precedente[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    precedente = ligne;
-  }
-  return precedente[b.length];
 }
 
 /** Erreurs de lecture tolérées pour un nom : 0 sous 4 lettres, 1 jusqu'à 4, 2 au-delà (« Karnia » pour « Karma »). */
