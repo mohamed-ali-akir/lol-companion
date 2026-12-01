@@ -28,6 +28,16 @@ function paeth(a, b, c) {
 }
 
 /**
+ * Largeur et hauteur annoncées par un PNG, lues dans son en-tête (toujours le premier morceau) SANS décoder l'image ;
+ * null si ce n'est pas un PNG. Sert à refuser une image géante avant de la confier à un décodeur.
+ */
+function dimensionsPng(donnees) {
+  const buf = Buffer.isBuffer(donnees) ? donnees : Buffer.from(donnees || []);
+  if (buf.length < 24 || !buf.subarray(0, 8).equals(SIGNATURE) || buf.toString("latin1", 12, 16) !== "IHDR") return null;
+  return { largeur: buf.readUInt32BE(16), hauteur: buf.readUInt32BE(20) };
+}
+
+/**
  * PNG -> { largeur, hauteur, canaux, pixels } (pixels : octets bruts, ligne par ligne).
  * Formats lus : 8 bits par canal, gris / RVB / gris+alpha / RVBA, non entrelacé (ce que font les captures d'écran
  * de Windows et de macOS). Tout le reste : ErreurImage (message clair, jamais de plantage).
@@ -217,4 +227,4 @@ function nettoyerChat(image, { facteur = 3, adaptatif = true, part = 0.6, propor
   return { largeur: L, hauteur: H, pixels: sortie };
 }
 
-module.exports = { ErreurImage, TEINTES_CHAT, lirePng, ecrirePngGris, nettoyerChat, estTexteChat, luminositeReference, teinte, crc32 };
+module.exports = { ErreurImage, TEINTES_CHAT, dimensionsPng, lirePng, ecrirePngGris, nettoyerChat, estTexteChat, luminositeReference, teinte, crc32 };

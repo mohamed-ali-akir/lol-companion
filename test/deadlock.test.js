@@ -9,6 +9,7 @@ const A = require("../deadlock/deadlock-api.js");
 const D = require("../deadlock/deadlock-donnees.js");
 const { creerDeadlock, normaliserReglagesDeadlock, MESSAGE_AUCUNE_PARTIE } = require("../deadlock/deadlock.js");
 const { IDENTITE } = require("../appli/internet.js");
+const { ecrirePngGris } = require("../en-jeu/image.js");
 
 // --- Lecteur de deadlock-api.com -----------------------------------------------------------------------
 
@@ -141,18 +142,29 @@ test("lecteur : icônes des héros (site d'images seulement, en octets, gardées
     { id: 4, name: "Lady Geist", images: { icon_image_small: "https://assets-bucket.deadlock-api.com/geist.png" } },
     { id: 5, name: "Désactivé", disabled: true, images: { icon_image_small: "https://assets-bucket.deadlock-api.com/d.png" } },
     { id: 6, name: "Sans image" },
+    { id: 7, name: "Géante", images: { icon_image_small: "https://assets-bucket.deadlock-api.com/geante.png" } },
+    { id: 8, name: "Mo and Krill", images: { icon_image_small: "https://assets-bucket.deadlock-api.com/krill.png" } },
+    { id: 9, name: "Pas un PNG", images: { icon_image_small: "https://assets-bucket.deadlock-api.com/texte.png" } },
+    { id: 10, name: "Paradox", images: { icon_image_small: "https://assets-bucket.deadlock-api.com/paradox.png" } },
   ];
+  const iconeNormale = ecrirePngGris({ largeur: 128, hauteur: 128, pixels: Buffer.alloc(128 * 128) });
+  // En-tête qui annonce 100 000 × 100 000 pixels : sautée sans être décodée.
+  const iconeGeante = Buffer.from(iconeNormale);
+  iconeGeante.writeUInt32BE(100000, 16);
+  iconeGeante.writeUInt32BE(100000, 20);
   const appeler = async (adresse) => {
     const url = new URL(adresse);
     demandes.push(url.toString());
     if (url.pathname === "/v1/assets/heroes") return new Response(JSON.stringify(herosBrut));
     if (url.pathname.endsWith("geist.png")) return new Response("", { status: 500 }); // illisible : sautée
-    return new Response(new Uint8Array([137, 80, 78, 71]));
+    if (url.pathname.endsWith("geante.png")) return new Response(iconeGeante);
+    if (url.pathname.endsWith("texte.png")) return new Response("<html>pas une image</html>");
+    return new Response(iconeNormale);
   };
   let heure = MAINTENANT;
   const l = A.creerLecteurDeadlock({ appeler, maintenant: () => heure });
   const icones = await l.icones();
-  assert.deepStrictEqual(icones.map((i) => i.id), [1]);
+  assert.deepStrictEqual(icones.map((i) => i.id), [1, 8, 10]);
   assert.ok(Buffer.isBuffer(icones[0].png) && icones[0].png[1] === 80, "octets de l'image");
   assert.ok(demandes.every((d) => d.startsWith("https://api.deadlock-api.com/") || d.startsWith("https://assets-bucket.deadlock-api.com/")), "aucun autre site");
   const avant = demandes.length;
