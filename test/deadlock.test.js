@@ -20,8 +20,8 @@ function fauxInternet(reponses) {
     demandes.push({ url, options });
     const r = reponses[url.pathname];
     if (r instanceof Error) throw r;
-    if (typeof r === "number") return { ok: false, status: r, text: async () => "" };
-    return { ok: true, status: 200, text: async () => (typeof r === "string" ? r : JSON.stringify(r === undefined ? [] : r)) };
+    if (typeof r === "number") return new Response("", { status: r });
+    return new Response(typeof r === "string" ? r : JSON.stringify(r === undefined ? [] : r));
   };
   return { demandes, appeler };
 }
@@ -77,7 +77,7 @@ test("lecteur : erreurs claires (pas d'Internet, site surchargé, réponse illis
   await assert.rejects(l([]).statsObjets(-1), /Héros inconnu/);
   // Un échec n'est pas gardé : la demande suivante réessaie
   let fois = 0;
-  const lecteur = A.creerLecteurDeadlock({ appeler: async () => (++fois === 1 ? { ok: false, status: 503, text: async () => "" } : { ok: true, status: 200, text: async () => "[]" }), maintenant: () => MAINTENANT });
+  const lecteur = A.creerLecteurDeadlock({ appeler: async () => (++fois === 1 ? new Response("", { status: 503 }) : new Response("[]")), maintenant: () => MAINTENANT });
   await assert.rejects(lecteur.heros());
   assert.strictEqual((await lecteur.heros()).size, 0);
 });
@@ -145,9 +145,9 @@ test("lecteur : icônes des héros (site d'images seulement, en octets, gardées
   const appeler = async (adresse) => {
     const url = new URL(adresse);
     demandes.push(url.toString());
-    if (url.pathname === "/v1/assets/heroes") return { ok: true, status: 200, text: async () => JSON.stringify(herosBrut) };
-    if (url.pathname.endsWith("geist.png")) return { ok: false, status: 500, text: async () => "" }; // illisible : sautée
-    return { ok: true, status: 200, arrayBuffer: async () => new Uint8Array([137, 80, 78, 71]).buffer };
+    if (url.pathname === "/v1/assets/heroes") return new Response(JSON.stringify(herosBrut));
+    if (url.pathname.endsWith("geist.png")) return new Response("", { status: 500 }); // illisible : sautée
+    return new Response(new Uint8Array([137, 80, 78, 71]));
   };
   let heure = MAINTENANT;
   const l = A.creerLecteurDeadlock({ appeler, maintenant: () => heure });
@@ -159,7 +159,7 @@ test("lecteur : icônes des héros (site d'images seulement, en octets, gardées
   heure += 23 * 60 * 60 * 1000;
   await l.icones();
   assert.strictEqual(demandes.length, avant, "gardées 24 h");
-  const vide = A.creerLecteurDeadlock({ appeler: async () => ({ ok: true, status: 200, text: async () => "[]" }), maintenant: () => MAINTENANT });
+  const vide = A.creerLecteurDeadlock({ appeler: async () => new Response("[]"), maintenant: () => MAINTENANT });
   await assert.rejects(vide.icones(), /aucune icône/);
 });
 

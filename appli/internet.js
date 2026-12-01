@@ -8,6 +8,7 @@
  *  - une même adresse est lue au plus une fois toutes les 3 heures (cache en mémoire ; 5 minutes pour l'historique
  *    d'un joueur Deadlock, qui change après chaque partie) ;
  *  - on n'attend jamais plus de 20 secondes ;
+ *  - une réponse de plus de 16 Mo est refusée (lue morceau par morceau, coupée dès qu'elle dépasse) ;
  *  - site surchargé (429, 503) : message clair, pas de nouvelle tentative en boucle ;
  *  - certificats vérifiés normalement (fetch de Node, aucune option de sécurité désactivée).
  * Ces règles sont écrites UNE seule fois ici, pour qu'aucun site ne les oublie.
@@ -16,6 +17,9 @@
 const DELAI_MAX_MS = 20000;
 const DUREE_CACHE_MS = 3 * 60 * 60 * 1000; // les stats changent peu en quelques heures
 const IDENTITE = "LoLCompanion/1.0 (appli de bureau personnelle ; une page par champion toutes les 3 h)";
+// Les plus grosses réponses attendues pèsent quelques Mo (détail d'une partie Deadlock : environ 1 Mo). Au-delà, un
+// site en panne ou piégé remplirait la mémoire du processus principal.
+const TAILLE_MAX_OCTETS = 16 * 1024 * 1024;
 
 /**
  * Cache en mémoire : avecCache(cle, lire) renvoie le résultat de lire(), gardé DUREE_CACHE_MS.
@@ -53,8 +57,9 @@ function creerCache({ dureeMs = DUREE_CACHE_MS, maintenant = Date.now } = {}) {
  *  introuvable : message si le site répond 404 (sinon : message « code 404 »)
  *  delaiMs     : délai maximal (20 s par défaut ; plus long pour les rares réponses lentes ou lourdes de deadlock-api.com)
  *  binaire     : true -> renvoie les octets (Buffer : images), sinon le texte
+ *  tailleMax   : taille maximale de la réponse en octets (TAILLE_MAX_OCTETS par défaut)
  */
-async function telecharger({ appeler, adresse, options = {}, site, Erreur, introuvable = null, delaiMs = DELAI_MAX_MS, binaire = false }) {
+async function telecharger({ appeler, adresse, options = {}, site, Erreur, introuvable = null, delaiMs = DELAI_MAX_MS, binaire = false, tailleMax = TAILLE_MAX_OCTETS }) {
   let reponse;
   try {
     reponse = await appeler(adresse, {
@@ -69,7 +74,35 @@ async function telecharger({ appeler, adresse, options = {}, site, Erreur, intro
   // 429 (trop de demandes) et 503 (site surchargé ; deadlock-api.com le dit avec Retry-After) : pas une panne.
   if (reponse.status === 429 || reponse.status === 503) throw new Erreur(`${site} est surchargé pour le moment : réessaie dans quelques minutes.`);
   if (!reponse.ok) throw new Erreur(`${site} a répondu une erreur (code ${reponse.status}).`);
-  return binaire ? Buffer.from(await reponse.arrayBuffer()) : reponse.text();
+  const octets = await lireCorps(reponse, { site, Erreur, tailleMax });
+  // TextDecoder retire la marque d'ordre des octets (BOM) comme reponse.text().
+  return binaire ? octets : new TextDecoder().decode(octets);
 }
 
-module.exports = { DELAI_MAX_MS, DUREE_CACHE_MS, IDENTITE, creerCache, telecharger };
+/**
+ * Corps de la réponse (Buffer), lu morceau par morceau : refusé dès qu'il dépasse tailleMax, sans attendre la fin.
+ * Le délai maximal court aussi pendant cette lecture : un site qui s'arrête au milieu donne le même message clair.
+ */
+async function lireCorps(reponse, { site, Erreur, tailleMax }) {
+  const tropLourde = () => new Erreur(`${site} a envoyé une réponse anormalement lourde : elle est ignorée.`);
+  if (Number(reponse.headers.get("content-length")) > tailleMax) {
+    if (reponse.body) await reponse.body.cancel().catch(() => {});
+    throw tropLourde();
+  }
+  if (!reponse.body) return Buffer.alloc(0);
+  const morceaux = [];
+  let taille = 0;
+  try {
+    for await (const morceau of reponse.body) {
+      taille += morceau.byteLength;
+      if (taille > tailleMax) break; // quitter la boucle annule le flux : la suite n'est pas téléchargée
+      morceaux.push(morceau);
+    }
+  } catch {
+    throw new Erreur(`${site} ne répond pas (pas d'Internet ?).`);
+  }
+  if (taille > tailleMax) throw tropLourde();
+  return Buffer.concat(morceaux);
+}
+
+module.exports = { DELAI_MAX_MS, DUREE_CACHE_MS, IDENTITE, TAILLE_MAX_OCTETS, creerCache, telecharger };

@@ -2,6 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
+const http = require("http");
 const path = require("path");
 const I = require("../appli/internet.js");
 
@@ -64,7 +65,7 @@ function fauxSite(reponse) {
   const appeler = async (adresse, options) => {
     appels.push({ adresse, options });
     if (reponse instanceof Error) throw reponse;
-    return { ok: reponse.status === 200, status: reponse.status, text: async () => reponse.texte };
+    return new Response(reponse.texte, { status: reponse.status });
   };
   return { appels, appeler };
 }
@@ -105,6 +106,56 @@ test("telecharger : messages clairs (pas d'Internet, 404, autre code)", async ()
       String(attendu),
     );
   }
+});
+
+test("telecharger : une réponse trop lourde est refusée, annoncée ou non, sans tout télécharger", async () => {
+  const lourde = (e) => e instanceof ErreurTest && /anormalement lourde/.test(e.message);
+  // Taille annoncée trop grande : refusée avant de lire le corps.
+  const annoncee = async () => new Response("x", { headers: { "Content-Length": String(I.TAILLE_MAX_OCTETS + 1) } });
+  await assert.rejects(I.telecharger({ ...DEMANDE, appeler: annoncee }), lourde);
+  // Pile à la limite : acceptée ; un octet de plus : refusée.
+  assert.strictEqual(await I.telecharger({ ...DEMANDE, tailleMax: 5, appeler: async () => new Response("12345") }), "12345");
+  await assert.rejects(I.telecharger({ ...DEMANDE, tailleMax: 5, appeler: async () => new Response("123456") }), lourde);
+  await assert.rejects(I.telecharger({ ...DEMANDE, tailleMax: 5, binaire: true, appeler: async () => new Response("123456") }), lourde);
+
+  // Vrai fetch contre un serveur local qui envoie sans fin, sans taille annoncée : coupé dès la limite.
+  let envoyes = 0;
+  const serveur = http.createServer((_q, reponse) => {
+    reponse.writeHead(200, { "Content-Type": "text/html" });
+    const morceau = Buffer.alloc(64 * 1024, 97);
+    const envoyer = () => {
+      while (envoyes < 64 * 1024 * 1024 && reponse.write(morceau)) envoyes += morceau.length;
+      if (envoyes >= 64 * 1024 * 1024) reponse.end();
+    };
+    reponse.on("drain", envoyer);
+    envoyer();
+  });
+  await new Promise((ok) => serveur.listen(0, "127.0.0.1", ok));
+  try {
+    const adresse = `http://127.0.0.1:${serveur.address().port}/`;
+    await assert.rejects(I.telecharger({ ...DEMANDE, adresse, tailleMax: 1024 * 1024, appeler: fetch }), lourde);
+    assert.ok(envoyes < 16 * 1024 * 1024, `le serveur a pu envoyer ${envoyes} octets`);
+  } finally {
+    serveur.closeAllConnections();
+    await new Promise((ok) => serveur.close(ok));
+  }
+});
+
+test("telecharger : un site qui s'arrête au milieu de la réponse -> message clair, pas une erreur brute", async () => {
+  const coupee = async () =>
+    new Response(
+      new ReadableStream({
+        start(flux) {
+          flux.enqueue(new TextEncoder().encode("<html>"));
+          flux.error(new DOMException("délai dépassé", "TimeoutError"));
+        },
+      })
+    );
+  await assert.rejects(I.telecharger({ ...DEMANDE, appeler: coupee }), (e) => e instanceof ErreurTest && /Exemple ne répond pas/.test(e.message));
+});
+
+test("telecharger : la marque d'ordre des octets (BOM) est retirée comme avant", async () => {
+  assert.strictEqual(await I.telecharger({ ...DEMANDE, appeler: async () => new Response("\uFEFF{}") }), "{}");
 });
 
 // --- Installateur --------------------------------------------------------------------------------
