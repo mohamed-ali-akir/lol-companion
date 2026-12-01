@@ -40,7 +40,7 @@ le 02/10/2026 en connaissance du risque (règles de Riot, risque de sanction du 
   et ce que le client ne propose pas (listes pickable / bannable ; si leur lecture échoue, on ne filtre pas).
 
 ## Découpage du travail
-1. `selection.js` (racine, processus principal) : réglages normalisés, fonctions pures (monRole,
+1. `lol/selection.js` (processus principal) : réglages normalisés, fonctions pures (monRole,
    monActionEnCours, championsIndisponibles, listePourPick, choisirChampion), logique
    `creerSelectionAuto({ reglages, champsAutorises, agir, resultat, journal })` → `{ surSession, arreter }`
    sur le modèle de `acceptation.js`, et `effectuerAction(dossierJeu, actionId, championId)`.

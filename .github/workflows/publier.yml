@@ -2,7 +2,7 @@
 # ---------------------------------------------------
 # Déclenchée quand une étiquette de version (ex. v1.1.0) est envoyée sur GitHub, ou à la main (onglet Actions).
 # Sur un PC Windows de GitHub : installe les dépendances, lance les tests, fabrique l'installateur et le publie
-# dans les Releases du dépôt (avec latest.yml, que lit la mise à jour automatique de l'appli : mise-a-jour.js).
+# dans les Releases du dépôt (avec latest.yml, que lit la mise à jour automatique de l'appli : appli/mise-a-jour.js).
 # Le jeton GITHUB_TOKEN est fourni par GitHub pour cette seule exécution : aucun secret à créer.
 name: Publier une version
 
