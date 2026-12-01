@@ -18,6 +18,7 @@ permissions:
 jobs:
   publier:
     runs-on: windows-latest
+    timeout-minutes: 30
     permissions:
       contents: write # créer la Release et y déposer les fichiers
     steps:
@@ -82,6 +83,7 @@ jobs:
     needs: publier
     if: github.ref_type == 'tag'
     runs-on: macos-latest
+    timeout-minutes: 30
     permissions:
       contents: write # déposer le .dmg dans la Release
     steps:
@@ -104,6 +106,7 @@ jobs:
     needs: [publier, mac]
     if: always() && needs.publier.result == 'success' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: write # sortir la Release du brouillon
     steps:
