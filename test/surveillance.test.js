@@ -175,6 +175,33 @@ test("reconnecter() : la connexion en direct est refaite et les abonnements renv
   }
 });
 
+test("message du client trop lourd -> refusé sans être lu, la connexion est refaite", async () => {
+  const client = await fauxClient();
+  const phases = [];
+  const journal = { connexions: [] };
+  const surveillance = surveillerClient({
+    dossierJeu: () => fauxDossierJeu(client.port),
+    aRafraichir: () => {},
+    aChangementConnexion: (etat) => journal.connexions.push(etat),
+    aPhase: (phase) => phases.push(phase),
+    delais: DELAIS,
+    tailleMaxMessage: 1024,
+  });
+  try {
+    await attendreQue(() => client.abonnements.length === 4);
+    client.envoyer(EVENEMENT_PHASE, "x".repeat(2048));
+    await attendreQue(() => client.abonnements.length === 8); // coupée, puis refaite avec de nouveaux abonnements
+    assert.deepStrictEqual(journal.connexions, [true, false, true]);
+    assert.ok(!phases.some((p) => typeof p === "string" && p.startsWith("x")), "le message trop lourd ne doit pas être lu");
+
+    client.envoyer(EVENEMENT_PHASE, "ChampSelect"); // un message normal passe toujours
+    await attendreQue(() => phases.includes("ChampSelect"));
+  } finally {
+    surveillance.arreter();
+    await client.fermer();
+  }
+});
+
 test("vérification « client prêt » qui ne répond jamais : on n'attend pas indéfiniment", async () => {
   const client = await fauxClient();
   let appels = 0;

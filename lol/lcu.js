@@ -22,6 +22,11 @@ const { FILES: FILES_JEU } = require("./donnees-jeu.js");
 // Adresse fixe : on ne se connecte JAMAIS ailleurs qu'à son propre ordinateur.
 const HOTE_LOCAL = "127.0.0.1";
 const DELAI_MAX_MS = 5000;
+// DELAI_MAX_MS ne coupe qu'un client MUET : un client qui répond goutte à goutte, ou sans fin, le relançait
+// à chaque octet. Chaque appel a donc aussi un délai total et une taille maximale (audit, 01/12/2026).
+// L'historique de 50 parties pèse quelques centaines de Ko, une icône de champion quelques dizaines.
+const DELAI_TOTAL_MS = 15000;
+const TAILLE_MAX_OCTETS = 32 * 1024 * 1024;
 
 // Le client utilise un certificat "auto-signé", que Node refuse par défaut.
 // On l'accepte UNIQUEMENT dans cet agent, utilisé UNIQUEMENT pour 127.0.0.1 :
@@ -119,12 +124,27 @@ function lireLockfile(dossierJeu) {
  * à l'API locale du client et renvoie { status, corps, brut, type } :
  * corps = texte (pour le JSON), brut = octets (pour les images), type = Content-Type.
  * Option corps : objet envoyé en JSON (par exemple { championId } pour la sélection des champions).
+ * Se termine toujours, au plus tard après delaiTotalMs ; une réponse de plus de tailleMax octets est refusée.
  */
-function appelerClient({ port, motDePasse }, route, { methode = "GET", corps } = {}) {
+function appelerClient(
+  { port, motDePasse },
+  route,
+  { methode = "GET", corps, delaiTotalMs = DELAI_TOTAL_MS, tailleMax = TAILLE_MAX_OCTETS } = {}
+) {
   const contenu = corps === undefined ? null : Buffer.from(JSON.stringify(corps));
   const identifiants = Buffer.from(`riot:${motDePasse}`).toString("base64");
 
   return new Promise((resoudre, rejeter) => {
+    // Une erreur peut arriver sur la requête (connexion) ou, une fois la réponse commencée, sur la réponse.
+    const echouer = (erreur) => {
+      clearTimeout(minuteur);
+      if (erreur instanceof ErreurClient) return rejeter(erreur);
+      if (erreur.code === "ECONNREFUSED") {
+        // Le lockfile existe encore mais le client a été fermé (ou plante).
+        return rejeter(new ErreurClient(MESSAGE_PAS_LANCE, "pas-lance"));
+      }
+      rejeter(new ErreurClient(`Connexion au client League impossible (${erreur.code || erreur.message}).`));
+    };
     const requete = https.request(
       {
         host: HOTE_LOCAL,
@@ -141,23 +161,33 @@ function appelerClient({ port, motDePasse }, route, { methode = "GET", corps } =
       },
       (reponse) => {
         const morceaux = [];
-        reponse.on("data", (morceau) => morceaux.push(morceau));
+        let taille = 0;
+        reponse.on("data", (morceau) => {
+          taille += morceau.length;
+          if (taille > tailleMax) {
+            requete.destroy(new ErreurClient("Réponse trop lourde du client League."));
+            return;
+          }
+          morceaux.push(morceau);
+        });
+        reponse.on("error", echouer);
         reponse.on("end", () => {
+          clearTimeout(minuteur);
           const brut = Buffer.concat(morceaux);
           resoudre({ status: reponse.statusCode, corps: brut.toString("utf8"), brut, type: reponse.headers["content-type"] || "" });
         });
       }
     );
+    const minuteur = setTimeout(
+      () => requete.destroy(new ErreurClient("Le client League met trop de temps à répondre. Réessaie dans un instant.")),
+      delaiTotalMs
+    );
 
     requete.on("timeout", () => requete.destroy(new ErreurClient("Le client League ne répond pas. Réessaie dans un instant.")));
-    requete.on("error", (erreur) => {
-      if (erreur instanceof ErreurClient) return rejeter(erreur);
-      if (erreur.code === "ECONNREFUSED") {
-        // Le lockfile existe encore mais le client a été fermé (ou plante).
-        return rejeter(new ErreurClient(MESSAGE_PAS_LANCE, "pas-lance"));
-      }
-      rejeter(new ErreurClient(`Connexion au client League impossible (${erreur.code || erreur.message}).`));
-    });
+    requete.on("error", echouer);
+    // Connexion fermée avant la fin de la réponse, sans erreur : la promesse ne doit pas rester en suspens.
+    // (Après une réponse complète, « end » est arrivé avant : ce rejet est alors sans effet.)
+    requete.on("close", () => echouer(new ErreurClient("Le client League a coupé la connexion. Réessaie dans un instant.")));
     requete.end(contenu || undefined);
   });
 }
