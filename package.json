@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "electron": "44.11.6",
-    "electron-builder": "^26.0.0"
+    "electron-builder": "26.18.1"
   },
   "build": {
     "appId": "com.lolcalculator.app",
@@ -120,7 +120,7 @@
   },
   "dependencies": {
     "electron-updater": "6.8.12",
-    "ws": "^8.23.1"
+    "ws": "8.23.1"
   },
   "overrides": {
     "http-cache-semantics": "^4.3.0"
