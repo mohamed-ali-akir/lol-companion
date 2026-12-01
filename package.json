@@ -1,7 +1,7 @@
 {
   "name": "lol-companion",
   "version": "1.5.3",
-  "description": "LoL Companion : appli de bureau qui lit le client League of Legends (sans clé API) pour suivre ton niveau, ta progression et plus encore.",
+  "description": "LoL Companion : appli de bureau qui lit le client League of Legends (sans clé API) pour suivre ton niveau, ta progression et plus encore, avec un mode Deadlock.",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -13,8 +13,10 @@
   },
   "keywords": [
     "league-of-legends",
+    "deadlock",
     "electron",
-    "calculator"
+    "lcu-api",
+    "desktop-app"
   ],
   "license": "MIT",
   "engines": {
