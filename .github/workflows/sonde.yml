@@ -17,8 +17,12 @@ permissions:
 jobs:
   sonde:
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # un site qui ne répond plus ne bloque pas le job six heures
     steps:
+      # Le jeton (droit d'écrire des issues) n'est pas laissé dans .git pendant que la sonde lit les sites.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
