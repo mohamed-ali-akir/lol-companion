@@ -45,6 +45,18 @@ test("workflows : chaque action est épinglée par empreinte SHA (jamais une ét
   }
 });
 
+test("workflows : le jeton n'est jamais laissé dans .git après le checkout (persist-credentials: false)", { skip: !yaml && "js-yaml absent" }, () => {
+  // Aucun job ne pousse avec git : le jeton n'a rien à faire dans .git/config pendant npm ci et les tests.
+  for (const fichier of fs.readdirSync(DOSSIER).filter((f) => f.endsWith(".yml"))) {
+    const workflow = yaml.load(fs.readFileSync(path.join(DOSSIER, fichier), "utf8"));
+    for (const [nom, job] of Object.entries(workflow.jobs)) {
+      for (const etape of (job.steps || []).filter((e) => /^actions\/checkout@/.test(e.uses || ""))) {
+        assert.strictEqual(etape.with?.["persist-credentials"], false, `${fichier} / ${nom} : checkout sans persist-credentials: false`);
+      }
+    }
+  }
+});
+
 test("publier.yml : lecture seule par défaut, écriture demandée job par job", { skip: !yaml && "js-yaml absent" }, () => {
   const publier = yaml.load(fs.readFileSync(path.join(DOSSIER, "publier.yml"), "utf8"));
   assert.deepStrictEqual(publier.permissions, { contents: "read" });

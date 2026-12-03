@@ -21,6 +21,7 @@ Technologies, dialogue avec le client League, choix techniques, calcul d'XP et s
 Quand il est lancé, le client League ouvre une API sur ton propre PC (le « LCU »). Il écrit le port et un mot de passe
 temporaire dans le fichier `lockfile` de son dossier d'installation. L'appli lit ce fichier, puis appelle
 `https://127.0.0.1:<port>` avec l'utilisateur `riot` et ce mot de passe. C'est la même technique que Blitz ou Porofessor.
+Chaque appel se termine au plus tard après 15 s (5 s sans aucune donnée), et une réponse de plus de 32 Mo est refusée.
 
 | Route | Utilisée pour |
 |---|---|
@@ -68,7 +69,8 @@ En plus, l'appli s'abonne en **WebSocket** (`wss://127.0.0.1:<port>/`, protocole
 phase de jeu (`EndOfGame` = une partie vient de finir), compte,
 « partie trouvée » (ready-check) et sélection des champions (`lol-champ-select/v1/session` : actions, rôle attribué,
 bans, temps restant du tour). Plusieurs événements rapprochés ne déclenchent qu'une relecture ; client fermé,
-l'appli réessaie toutes les 5 secondes et se reconnecte toute seule.
+l'appli réessaie toutes les 5 secondes et se reconnecte toute seule. Un message de plus de 16 Mo n'est pas lu : la
+connexion est fermée puis refaite.
 
 Les formats ont été vérifiés dans le schéma publié par la communauté
 ([lcu-schema](https://github.com/MingweiSamuel/lcu-schema)) et, pour la maîtrise (refonte de 2024), dans les types du
@@ -213,7 +215,7 @@ inattendu n'est jamais une raison de planter, l'appli affiche ce qu'elle a.
 - **Augments ARAM Mayhem** (`augments.js`, `ocr.js`, fenêtre `src/overlay.html`) : Riot ne dit pas quels augments te
   sont proposés (ni le client, ni l'API du jeu ; seul Overwolf le fournit). Comme ezlol ou aram-mayhem-tracker, l'appli
   lit donc leurs noms à l'écran, seulement pendant une partie ARAM Mayhem (file 2400, détectée par la phase
-  `InProgress` du client) et si la case est cochée :
+  `InProgress` du client), toujours (plus de case depuis le 17/10/2026) :
   - une fois par seconde, capture de la **bande des titres** (36 % à 47 % de la hauteur de l'écran), lue par l'**OCR
     de Windows** (`Windows.Media.Ocr`) via un seul processus PowerShell resté ouvert (script passé en `-EncodedCommand`,
     aucun fichier à installer, aucune dépendance) : 10 à 95 ms par lecture, mesuré sur des captures en 2560x1440 ;

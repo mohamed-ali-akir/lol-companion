@@ -106,3 +106,14 @@ test("config.json abîmé : lu comme vide, l'appli continue (fichiers.js le sign
   assert.strictEqual(M.migrerDonnees({ dossier }).etat, "a-jour");
   assert.strictEqual(lire(dossier, "config.json").versionDonnees, 1);
 });
+
+test("chaque fichier JSON que l'appli écrit dans ses données est dans la copie de sécurité", () => {
+  // Un fichier oublié ici serait réécrit par une ancienne version de l'appli sans copie (vu au ré-audit : sets-sauvegarde.json).
+  const racine = path.join(__dirname, "..");
+  const code = ["main.js", ...["appli", "lol", "en-jeu", "deadlock", "sites"].flatMap((d) => fs.readdirSync(path.join(racine, d)).filter((f) => f.endsWith(".js")).map((f) => `${d}/${f}`))]
+    .map((f) => fs.readFileSync(path.join(racine, f), "utf8"))
+    .join("\n");
+  const noms = new Set([...code.matchAll(/"([\w.-]+\.json)"/g)].map((m) => m[1]));
+  assert.ok(noms.has("config.json"), "aucun nom de fichier lu dans le code");
+  assert.deepStrictEqual([...noms].filter((nom) => !M.FICHIERS_DONNEES.includes(nom)), []);
+});

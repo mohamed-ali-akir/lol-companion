@@ -2,7 +2,7 @@
  * Pings des sorts d'invocateur adverses, lus dans le chat du jeu (Windows et Mac)
  * -------------------------------------------------------------------------------
  * Tourne dans le processus principal (Node). Exception décidée par le propriétaire le 16/10/2026 (docs/fonctionnalites.md, « En jeu ») :
- * case séparée, désactivée par défaut, en plus de celle des chronos des sorts (sorts.js).
+ * même case que les chronos des sorts (sorts.js) depuis le 17/10/2026, désactivée par défaut.
  *
  * Quand un joueur de ton équipe (ou toi) clique sur le sort d'un adversaire dans le tableau des scores (Tab), le jeu
  * écrit dans le chat : « Pseudo (Champion): ChampionEnnemi Sort », par exemple « wDark (Ashe): Vex Flash »

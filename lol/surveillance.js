@@ -48,6 +48,11 @@ const DELAIS_PAR_DEFAUT = {
   delaiPretMs: 8000, // temps maximum pour savoir si le client est prêt (sinon on réessaie plus tard)
 };
 
+// Taille maximale d'un message du client. Une session de sélection des champions pèse quelques dizaines de Ko ;
+// sans limite, la bibliothèque ws accepte jusqu'à 100 Mo par message, gardés en mémoire (audit, 01/12/2026).
+// Un message plus lourd ferme la connexion, qui est refaite comme après une coupure.
+const TAILLE_MAX_MESSAGE = 16 * 1024 * 1024;
+
 // Route qui ne répond (200) qu'une fois le client complètement démarré.
 const ROUTE_PRET = "/lol-gameflow/v1/gameflow-phase";
 
@@ -101,6 +106,7 @@ function surveillerClient({
   aErreur = (nom, erreur) => console.error(`[LoL Companion] Erreur dans « ${nom} » (le reste de l'appli continue) :`, erreur),
   clientPret = clientPretParDefaut,
   delais = {},
+  tailleMaxMessage = TAILLE_MAX_MESSAGE,
 }) {
   const d = { ...DELAIS_PAR_DEFAUT, ...delais };
 
@@ -192,6 +198,7 @@ function surveillerClient({
       // Certificat auto-signé du client : accepté UNIQUEMENT pour cette connexion vers 127.0.0.1.
       rejectUnauthorized: false,
       handshakeTimeout: 5000,
+      maxPayload: tailleMaxMessage,
     });
 
     socket.on("open", () => {

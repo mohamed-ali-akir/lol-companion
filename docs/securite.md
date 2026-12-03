@@ -20,12 +20,12 @@ Ce que l'appli fait et ne fait pas, ce qu'elle envoie sur Internet, et ce qu'ell
   personnel (le set « Champion Rank 1 » n'envoie plus ni ton serveur ni le Riot ID des meilleurs joueurs depuis le
   17/10/2026 : il lit Lolalytics comme le reste du build). La page web de l'appli, elle, ne se connecte
   à rien (Content-Security-Policy inchangée).
-- **Mode Deadlock** (décision du propriétaire, 27/10/2026) : deadlock-api.com (`deadlock-api.js`), seulement quand tu
+- **Mode Deadlock** (décision du propriétaire, 27/10/2026) : deadlock-api.com (`deadlock-api.js`), quand tu
   ouvres un onglet Deadlock. Envoyé : ton numéro de compte Steam (public, pour TON historique), le héros, la période et
   le niveau choisis ; et, automatiquement (depuis la 1.5.1), le numéro, le serveur et la clé des parties trouvées dans
   le cache de Steam. Jamais ton pseudo. Sur le PC, l'appli ne regarde que la liste des programmes, ton
   compte Steam et ce cache : jamais la mémoire de Deadlock, jamais d'affichage par-dessus (anti-triche).
-  Onglet En partie (31/10/2026) : ta partie en cours (ton numéro de compte) ; les icônes des héros
+  Onglet En partie (31/10/2026) : ta partie en cours (ton numéro de compte, toutes les 30 s tant que Deadlock tourne, onglet ouvert ou non) ; les icônes des héros
   (`assets-bucket.deadlock-api.com`, rien n'y est envoyé) ; la bande du haut de ton écran, analysée sur le PC, jamais
   enregistrée ni envoyée (case pour couper).
 - **Mise à jour automatique** (décision du propriétaire, 11/10/2026) : l'appli installée lit la dernière Release de

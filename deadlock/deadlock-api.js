@@ -18,6 +18,7 @@
  */
 const { creerCache, telecharger } = require("../appli/internet.js");
 const S = require("./deadlock-stats.js");
+const { dimensionsPng } = require("../en-jeu/image.js");
 
 const URL_API = "https://api.deadlock-api.com";
 // Images des héros (31/10/2026, accord du propriétaire) : site d'images de deadlock-api.com. Seules les petites icônes
@@ -25,6 +26,9 @@ const URL_API = "https://api.deadlock-api.com";
 const HOTE_IMAGES = "assets-bucket.deadlock-api.com";
 const DUREE_ICONES_MS = 24 * 60 * 60 * 1000; // les icônes ne changent qu'avec les mises à jour du jeu
 const ICONES_EN_MEME_TEMPS = 6;
+// Une icône annoncée plus grande est sautée AVANT d'être décodée (main.js) : quelques Ko de PNG peuvent annoncer une
+// image de plusieurs Go une fois décompressée (audit, 01/12/2026).
+const COTE_MAX_ICONE = 512;
 const SITE = "deadlock-api.com";
 const DUREE_JOUEUR_MS = 5 * 60 * 1000;
 const DUREE_DIRECT_MS = 20 * 1000; // ta partie en direct : relue au plus toutes les 20 s // ton historique change après chaque partie : 5 minutes de cache seulement
@@ -159,7 +163,10 @@ function creerLecteurDeadlock({ appeler = (...a) => fetch(...a), maintenant = Da
     for (let i = 0; i < aLire.length; i += ICONES_EN_MEME_TEMPS) {
       const paquet = await Promise.all(aLire.slice(i, i + ICONES_EN_MEME_TEMPS).map(async ({ id, url }) => {
         try {
-          return { id, png: await telecharger({ appeler, adresse: url, site: SITE, Erreur: ErreurDeadlockApi, binaire: true }) };
+          const png = await telecharger({ appeler, adresse: url, site: SITE, Erreur: ErreurDeadlockApi, binaire: true });
+          const taille = dimensionsPng(png);
+          if (!taille || taille.largeur < 1 || taille.hauteur < 1 || taille.largeur > COTE_MAX_ICONE || taille.hauteur > COTE_MAX_ICONE) return null;
+          return { id, png };
         } catch {
           return null;
         }

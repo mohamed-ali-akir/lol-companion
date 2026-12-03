@@ -3,14 +3,13 @@
  * -------------------------------------------------
  * Tourne dans le processus principal (Node).
  *
- * SEULE connexion à Internet de l'appli (décision du propriétaire, 02/10/2026) : le client League ne fournit
+ * Première connexion à Internet de l'appli (décision du propriétaire, 02/10/2026 ; liste complète : docs/securite.md) : le client League ne fournit
  * aucune statistique d'objets. On utilise le serveur public d'OP.GG prévu pour les applis ("OP.GG MCP Server",
  * https://github.com/opgginc/opgg-mcp), en lecture seule :
  *   POST https://mcp-api.op.gg/mcp  (JSON-RPC 2.0, méthode "tools/call", outil "lol_get_champion_analysis")
  *   arguments : { champion: "AHRI", position: "mid", game_mode: "ranked" | "flex" | "aram" | "urf", lang, desired_output_fields }
  * On n'envoie QUE le champion, le rôle, le mode et la langue : jamais ton Riot ID ni aucune donnée personnelle.
- * Set « Rank 1 » (case séparée, exception du 17/10/2026) : en plus, ton serveur et le Riot ID public des meilleurs
- * joueurs du classement du champion (rank1 ci-dessous ; jamais le tien).
+ * Le set « Champion Rank 1 » ne passe plus par OP.GG depuis le 17/10/2026 : il lit Lolalytics (stats-build.js).
  * Le certificat d'OP.GG est vérifié normalement (fetch de Node, aucune option de sécurité désactivée).
  *
  * Vérifié le 02/10/2026 :

@@ -169,6 +169,98 @@ test("lockfile resté après fermeture du client -> « pas lancé »", async () 
   await assert.rejects(recupererCompteClient(dossier), (e) => e.message.includes("pas lancé"));
 });
 
+/** Faux client qui répond 200 puis envoie morceau toutes les intervalleMs, jusqu'à totalOctets (sans fin par défaut). */
+async function fauxClientBavard({ morceau, intervalleMs = 0, totalOctets = Infinity }) {
+  const etat = { envoyes: 0 };
+  const serveur = https.createServer(certificat, (_requete, reponse) => {
+    reponse.writeHead(200, { "Content-Type": "application/json" });
+    const envoyer = () => {
+      if (reponse.destroyed) return;
+      if (etat.envoyes >= totalOctets) return reponse.end();
+      etat.envoyes += morceau.length;
+      if (intervalleMs > 0) {
+        reponse.write(morceau);
+        setTimeout(envoyer, intervalleMs);
+      } else if (reponse.write(morceau)) {
+        setImmediate(envoyer);
+      } else {
+        reponse.once("drain", envoyer);
+      }
+    };
+    envoyer();
+  });
+  await new Promise((ok) => serveur.listen(0, "127.0.0.1", ok));
+  return {
+    port: serveur.address().port,
+    etat,
+    fermer: () => {
+      serveur.closeAllConnections();
+      return new Promise((ok) => serveur.close(ok));
+    },
+  };
+}
+
+test("client qui répond goutte à goutte sans jamais finir -> coupé au délai total, message clair", async () => {
+  const { appelerClient } = require("../lol/lcu.js");
+  // Un octet toutes les 50 ms : le délai d'inactivité (5 s) ne se déclenche jamais.
+  const client = await fauxClientBavard({ morceau: Buffer.from(" "), intervalleMs: 50 });
+  try {
+    const debut = Date.now();
+    await assert.rejects(
+      appelerClient({ port: client.port, motDePasse: MOT_DE_PASSE }, "/lol-summoner/v1/current-summoner", { delaiTotalMs: 400 }),
+      (e) => e instanceof ErreurClient && e.message.includes("trop de temps")
+    );
+    assert.ok(Date.now() - debut < 3000, "l'appel doit finir peu après le délai total");
+  } finally {
+    await client.fermer();
+  }
+});
+
+test("réponse du client trop lourde -> refusée dès la limite, sans tout lire", async () => {
+  const { appelerClient } = require("../lol/lcu.js");
+  const client = await fauxClientBavard({ morceau: Buffer.alloc(64 * 1024, 32), totalOctets: 256 * 1024 * 1024 });
+  try {
+    await assert.rejects(
+      appelerClient({ port: client.port, motDePasse: MOT_DE_PASSE }, "/lol-summoner/v1/current-summoner", { tailleMax: 1024 * 1024 }),
+      (e) => e instanceof ErreurClient && e.message.includes("trop lourde")
+    );
+    assert.ok(client.etat.envoyes < 64 * 1024 * 1024, `le faux client a pu envoyer ${client.etat.envoyes} octets`);
+  } finally {
+    await client.fermer();
+  }
+});
+
+test("réponse pile à la taille maximale -> acceptée", async () => {
+  const { appelerClient } = require("../lol/lcu.js");
+  const client = await fauxClientBavard({ morceau: Buffer.alloc(1024, 32), totalOctets: 64 * 1024 });
+  try {
+    const { status, brut } = await appelerClient({ port: client.port, motDePasse: MOT_DE_PASSE }, "/", { tailleMax: 64 * 1024 });
+    assert.strictEqual(status, 200);
+    assert.strictEqual(brut.length, 64 * 1024);
+  } finally {
+    await client.fermer();
+  }
+});
+
+test("client qui coupe la connexion au milieu de la réponse -> erreur claire, pas une attente sans fin", async () => {
+  const { appelerClient } = require("../lol/lcu.js");
+  const serveur = https.createServer(certificat, (_requete, reponse) => {
+    reponse.writeHead(200, { "Content-Type": "application/json", "Content-Length": "1000" });
+    reponse.write("{");
+    setTimeout(() => reponse.socket.destroy(), 50);
+  });
+  await new Promise((ok) => serveur.listen(0, "127.0.0.1", ok));
+  try {
+    await assert.rejects(
+      appelerClient({ port: serveur.address().port, motDePasse: MOT_DE_PASSE }, "/", { delaiTotalMs: 3000 }),
+      (e) => e instanceof ErreurClient && !e.message.includes("trop de temps")
+    );
+  } finally {
+    serveur.closeAllConnections();
+    await new Promise((ok) => serveur.close(ok));
+  }
+});
+
 // --- Historique de parties -------------------------------------------------
 
 const PUUID = "puuid-du-joueur";

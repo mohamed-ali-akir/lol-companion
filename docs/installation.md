@@ -46,7 +46,7 @@ relance les tests.
 | Commande | Rôle |
 |---|---|
 | `npm start` | Lance l'appli |
-| `npm test` | Lance les tests (602, dont 2 seulement sur Mac) |
+| `npm test` | Lance les tests (610, dont 2 seulement sur Mac) |
 | `npm run build` | Crée l'installateur dans `dist/` (sans le publier) |
 | `npm run build:local` | Installateur **de test** pour ce PC : numéro `version suivante-local.N` (ex. `1.4.1-local.2`), jamais celui d'une version publiée ; la mise à jour automatique ne l'écrase pas, la vraie version suivante le remplacera |
 | `npm run essai` | Essai de bout en bout : la vraie appli sur un faux client League (compte fictif), chaque onglet ouvert (mode Deadlock compris : faux Deadlock « lancé » et fausse deadlock-api.com), aucune erreur tolérée. `CAPTURES=docs/captures npm run essai` refait aussi les captures du README |
@@ -57,15 +57,16 @@ Les tests et l'essai de bout en bout tournent aussi sur GitHub à **chaque envoi
 des actions GitHub, sous forme de pull requests testées comme le reste : rien ne change sans qu'on les fusionne.
 Une version majeure (ex. Electron 45) arrive seule : lire ses changements cassants avant de l'accepter.
 
-**Failles connues** (`npm audit`, 30/11/2026) : l'appli livrée n'en a aucune. Lancer `npm audit` **sans** `--omit=dev` :
+**Failles connues** (`npm audit`, 03/12/2026) : l'appli livrée n'en a aucune. Lancer `npm audit` **sans** `--omit=dev` :
 Electron est rangé dans les `devDependencies` mais il est livré avec l'appli, et `--omit=dev` ne le regarde pas (la
 44.9.0 avait une faille haute, GHSA-jr5w-w6x2-84p9 ; passée en 44.11.6). `npm audit fix` (sans `--force`) a mis à jour
 les outils de fabrication le 29/11/2026 (electron-builder 26.18, `undici`, `fast-uri`, `tar`...) ; `http-cache-semantics`
 reste forcé en 4.3.0 (`overrides` de `package.json`). electron-updater, livré avec l'appli, est en 6.8.12 depuis le
-30/11/2026 (nom du fichier de mise à jour en cache vérifié, redirections bornées). Restent 6 alertes « modérées », toutes dues à `minimatch`
-(GHSA-g3hv-75wg-m249, corrigée seulement dans minimatch 11 ; au 30/11/2026, aucune version d'electron-builder, même la
-27 en préversion, ne l'accepte) : il ne sert
-qu'à fabriquer l'installateur et n'est pas livré avec l'appli. Ne pas lancer `npm audit fix --force` : il
+30/11/2026 (nom du fichier de mise à jour en cache vérifié, redirections bornées). Le 03/12/2026, `tar` (alerte haute,
+corrigée en 8.1.1) et `minimatch` 9 et 10 (GHSA-g3hv-75wg-m249, corrigée en 11) sont forcés eux aussi dans `overrides` :
+electron-builder demande encore `tar` 7 et `minimatch` 10. Ils ne servent qu'à fabriquer l'installateur. Vérifié sous
+Windows : l'appli fabriquée contient les mêmes fichiers, au même contenu, qu'avant (seul `package.json` change).
+Retirer ces lignes quand electron-builder accepte ces versions. Ne pas lancer `npm audit fix --force` : il
 fait **redescendre** electron-builder en 25.1.
 
 ### Mises à jour
@@ -121,7 +122,7 @@ Une version Mac existe, mais elle n'a pas encore été essayée sur un vrai Mac.
     est lue avec `lsappinfo` (fourni avec macOS, aucune autorisation à donner) ;
   - « Démarrer réduit » : macOS ne passe pas d'argument aux applis lancées à l'ouverture de session ; l'appli se fie à
     ce que dit macOS, ou à un Mac allumé depuis moins de 3 minutes (sinon la fenêtre s'ouvre normalement) ;
-  - textes adaptés : « notification macOS », « au démarrage du Mac » (attribut `data-mac` dans `src/index.html`) ;
+  - texte adapté : « macOS » au lieu de « Windows » (attribut `data-mac` dans `src/index.html`) ;
   - **stats des augments** : la carte est capturée avec `screencapture` puis lue par **Vision**, l'OCR de macOS,
     appelé avec `osascript -l JavaScript` (tous deux fournis avec macOS : rien à installer). `screencapture` compte
     en points (écran Retina : pixels ÷ 2) et Vision donne des fractions de l'image depuis le BAS : `ocr.js` remet tout
