@@ -57,7 +57,7 @@ Les tests et l'essai de bout en bout tournent aussi sur GitHub à **chaque envoi
 des actions GitHub, sous forme de pull requests testées comme le reste : rien ne change sans qu'on les fusionne.
 Une version majeure (ex. Electron 45) arrive seule : lire ses changements cassants avant de l'accepter.
 
-**Failles connues** (`npm audit`, 03/12/2026 : aucune) : l'appli livrée n'en a aucune. Lancer `npm audit` **sans** `--omit=dev` :
+**Failles connues** (`npm audit`, 03/12/2026) : l'appli livrée n'en a aucune. Lancer `npm audit` **sans** `--omit=dev` :
 Electron est rangé dans les `devDependencies` mais il est livré avec l'appli, et `--omit=dev` ne le regarde pas (la
 44.9.0 avait une faille haute, GHSA-jr5w-w6x2-84p9 ; passée en 44.11.6). `npm audit fix` (sans `--force`) a mis à jour
 les outils de fabrication le 29/11/2026 (electron-builder 26.18, `undici`, `fast-uri`, `tar`...) ; `http-cache-semantics`
