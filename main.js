@@ -77,11 +77,11 @@ let conseillerDraft = null; // meilleurs champions pour la draft en cours (draft
 let dernierConseil = null; // dernier conseil envoyé (pour la page qui s'ouvre en pleine sélection)
 let buildAuto = null; // build automatique : stats OP.GG, runes, set d'objets (build.js)
 let deadlock = null; // mode Deadlock (deadlock.js), créé quand l'appli est prête
-// Seules connexions à Internet de l'appli (onglet Build, désactivées par défaut) : OP.GG et Lolalytics.
+// Lecteurs des sites du build (liste complète des connexions à Internet : docs/securite.md).
 const lecteurOpgg = creerLecteurOpgg();
 const lecteurLolalytics = creerLecteurLolalytics();
 const lecteurArammayhem = creerLecteurArammayhem(); // taux de victoire des augments ARAM Mayhem
-// Augments ARAM Mayhem affichés en jeu (augments.js) : désactivé par défaut (onglet Build).
+// Augments ARAM Mayhem affichés en jeu (augments.js) : toujours, pendant ces parties (plus de case depuis le 17/10/2026).
 let championPartie = null; // ton champion, retenu pendant la sélection
 const lancement = Date.now(); // ouverture de l'appli : début de session en mode "depuis l'ouverture"
 let icone = null; // icône dans la zone de notification (Tray)
@@ -710,7 +710,7 @@ function prevenirReduction() {
   montrerNotification({
     title: "LoL Companion tourne toujours",
     body: "L'appli reste dans la zone de notification (à côté de l'horloge) et continue de surveiller le client. " +
-      "Clic droit sur son icône pour la quitter. Tu peux changer ça dans les Paramètres.",
+      "Clic droit sur son icône pour la quitter.",
     icon: cheminIcone("icon"),
     silent: true,
   });
