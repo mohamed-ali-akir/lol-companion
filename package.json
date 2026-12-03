@@ -125,6 +125,9 @@
     "ws": "8.23.1"
   },
   "overrides": {
-    "http-cache-semantics": "^4.3.0"
+    "http-cache-semantics": "^4.3.0",
+    "tar": "^8.1.1",
+    "minimatch@9": "^11.0.10",
+    "minimatch@10": "^11.0.10"
   }
 }
