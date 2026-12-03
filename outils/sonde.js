@@ -15,6 +15,11 @@ const { creerLecteurOpgg } = require("../sites/opgg.js");
 const { creerLecteurArammayhem } = require("../sites/arammayhem.js");
 const { creerLecteurDeadlock } = require("../deadlock/deadlock-api.js");
 const DS = require("../deadlock/deadlock-stats.js");
+const { telecharger } = require("../appli/internet.js");
+
+// JSON d'une adresse de deadlock-api.com, lu comme dans l'appli : délai et taille bornés (telecharger).
+const lireJsonDeadlock = async (adresse) =>
+  JSON.parse(await telecharger({ appeler: (...a) => fetch(...a), adresse, site: "deadlock-api.com", Erreur: Error, delaiMs: 30000 }));
 
 const lolalytics = creerLecteurLolalytics();
 const opgg = creerLecteurOpgg();
@@ -106,9 +111,8 @@ const VERIFICATIONS = [
     return `${b.parties} parties, ${b.phases.map((p) => p.objets.length).join("/")} objets par période`;
   }],
   ["deadlock-api.com : historique d'un joueur public du classement (onglet Accueil)", async () => {
-    const reponse = await fetch("https://api.deadlock-api.com/v1/leaderboard/Europe", { headers: { "User-Agent": require("../appli/internet.js").IDENTITE }, signal: AbortSignal.timeout(30000) });
-    exiger(reponse.ok, `classement : code ${reponse.status}`);
-    const comptes = ((await reponse.json()).entries || []).slice(0, 5).flatMap((e) => e.possible_account_ids || []).slice(0, 6);
+    const classement = await lireJsonDeadlock("https://api.deadlock-api.com/v1/leaderboard/Europe");
+    const comptes = ((classement && classement.entries) || []).slice(0, 5).flatMap((e) => e.possible_account_ids || []).slice(0, 6);
     for (const id of comptes) {
       const parties = await deadlock.historique(id);
       if (parties.length === 0) continue;
@@ -139,9 +143,7 @@ const VERIFICATIONS = [
     const profils = [...(await deadlock.profils()).values()];
     for (const cle of ["esprit", "balles", "tank", "soins", "controles"]) exiger(profils.filter((p) => p[cle]).length >= 3, `profil « ${cle} » : moins de 3 héros (types ou mots des héros changés ?)`);
     // Un joueur d'une partie de l'onglet « Regarder » : sa partie doit être retrouvée par son numéro de compte.
-    const reponse = await fetch("https://api.deadlock-api.com/v1/matches/active", { headers: { "User-Agent": require("../appli/internet.js").IDENTITE }, signal: AbortSignal.timeout(30000) });
-    exiger(reponse.ok, `parties en cours : code ${reponse.status}`);
-    const actives = await reponse.json();
+    const actives = await lireJsonDeadlock("https://api.deadlock-api.com/v1/matches/active");
     if (!Array.isArray(actives) || actives.length === 0) return "aucune partie en cours en ce moment (profils et familles lisibles)";
     const compte = actives[0].players[0].account_id;
     const partie = await deadlock.partieEnCours(compte);
