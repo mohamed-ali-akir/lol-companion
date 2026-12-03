@@ -120,7 +120,8 @@ Une version Mac existe, mais elle n'a pas encore été essayée sur un vrai Mac.
     écran (`setVisibleOnAllWorkspaces`, sinon il resterait sur le bureau normal) ;
   - notification « Partie trouvée » seulement si League n'est pas au premier plan : sur Mac, l'appli au premier plan
     est lue avec `lsappinfo` (fourni avec macOS, aucune autorisation à donner) ;
-  - « Démarrer réduit » : macOS ne passe pas d'argument aux applis lancées à l'ouverture de session ; l'appli se fie à
+  - démarrage réduit à l'ouverture de session (toujours actif, ce n'est plus un réglage depuis le 17/10/2026) : macOS
+    ne passe pas d'argument aux applis lancées à l'ouverture de session ; l'appli se fie à
     ce que dit macOS, ou à un Mac allumé depuis moins de 3 minutes (sinon la fenêtre s'ouvre normalement) ;
   - texte adapté : « macOS » au lieu de « Windows » (attribut `data-mac` dans `src/index.html`) ;
   - **stats des augments** : la carte est capturée avec `screencapture` puis lue par **Vision**, l'OCR de macOS,
