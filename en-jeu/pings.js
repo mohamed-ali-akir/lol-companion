@@ -23,6 +23,9 @@ const os = require("os");
 const path = require("path");
 const { lirePng, ecrirePngGris, nettoyerChat } = require("./image.js");
 const { distance } = require("./augments.js"); // distance d'édition : une seule copie, celle des augments
+// Texte comparable : minuscules, sans accents, espaces ni ponctuation (« K arnia » -> « karnia »). Même règle que la
+// recherche de champions : une seule copie, celle de calculs.js.
+const { simplifierNom: normaliser } = require("../src/calculs.js");
 
 // Noms des sorts dans le chat, en plus de celui donné par le jeu dans sa langue (API officielle) : anglais et
 // français, avec leurs variantes (Téléportation déchaînée après 10 min, Châtiments améliorés).
@@ -37,15 +40,6 @@ const NOMS_SORTS = {
   Boost: ["Cleanse", "Purge"],
   Smite: ["Smite", "Unleashed Smite", "Primal Smite", "Châtiment", "Châtiment déchaîné", "Châtiment primordial"],
 };
-
-/** Texte comparable : minuscules, sans accents, sans espaces ni ponctuation (« K arnia » -> « karnia »). */
-function normaliser(texte) {
-  return String(texte || "")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
-}
 
 /**
  * Confusions classiques de l'OCR, « repliées » des DEUX côtés de la comparaison (texte lu et nom attendu) :
