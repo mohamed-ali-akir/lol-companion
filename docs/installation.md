@@ -46,7 +46,7 @@ relance les tests.
 | Commande | Rôle |
 |---|---|
 | `npm start` | Lance l'appli |
-| `npm test` | Lance les tests (602, dont 2 seulement sur Mac) |
+| `npm test` | Lance les tests (610, dont 2 seulement sur Mac) |
 | `npm run build` | Crée l'installateur dans `dist/` (sans le publier) |
 | `npm run build:local` | Installateur **de test** pour ce PC : numéro `version suivante-local.N` (ex. `1.4.1-local.2`), jamais celui d'une version publiée ; la mise à jour automatique ne l'écrase pas, la vraie version suivante le remplacera |
 | `npm run essai` | Essai de bout en bout : la vraie appli sur un faux client League (compte fictif), chaque onglet ouvert (mode Deadlock compris : faux Deadlock « lancé » et fausse deadlock-api.com), aucune erreur tolérée. `CAPTURES=docs/captures npm run essai` refait aussi les captures du README |
@@ -121,7 +121,7 @@ Une version Mac existe, mais elle n'a pas encore été essayée sur un vrai Mac.
     est lue avec `lsappinfo` (fourni avec macOS, aucune autorisation à donner) ;
   - « Démarrer réduit » : macOS ne passe pas d'argument aux applis lancées à l'ouverture de session ; l'appli se fie à
     ce que dit macOS, ou à un Mac allumé depuis moins de 3 minutes (sinon la fenêtre s'ouvre normalement) ;
-  - textes adaptés : « notification macOS », « au démarrage du Mac » (attribut `data-mac` dans `src/index.html`) ;
+  - texte adapté : « macOS » au lieu de « Windows » (attribut `data-mac` dans `src/index.html`) ;
   - **stats des augments** : la carte est capturée avec `screencapture` puis lue par **Vision**, l'OCR de macOS,
     appelé avec `osascript -l JavaScript` (tous deux fournis avec macOS : rien à installer). `screencapture` compte
     en points (écran Retina : pixels ÷ 2) et Vision donne des fractions de l'image depuis le BAS : `ocr.js` remet tout

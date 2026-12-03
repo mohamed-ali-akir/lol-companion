@@ -1,7 +1,7 @@
 /*
  * Augments ARAM Mayhem : stats affichées sous chaque carte, directement sur l'écran du jeu
  * ---------------------------------------------------------------------------------------
- * Tourne dans le processus principal (Node). Désactivé par défaut (case de l'onglet Build).
+ * Tourne dans le processus principal (Node). Toujours actif pendant ces parties (plus de case depuis le 17/10/2026).
  *
  * Riot ne dit pas quels augments te sont proposés (ni le client, ni l'API du jeu) : comme ezlol ou
  * aram-mayhem-tracker, on LIT leurs noms à l'écran (ocr.js), seulement pendant une partie ARAM Mayhem.
