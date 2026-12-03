@@ -41,6 +41,11 @@ test("fichier de réglages abîmé -> réglages par défaut, sans planter", () =
   const { stockage, dossier } = nouveauStockage();
   fs.writeFileSync(path.join(dossier, "config.json"), "{ pas du json");
   assert.strictEqual(stockage.dossierJeu(), DOSSIER_JEU_PAR_DEFAUT);
+  // Dossier du jeu mal typé : un nombre ou une liste étaient rendus tels quels.
+  for (const abime of [42, ["D:\\LoL"], { chemin: "D:\\LoL" }]) {
+    fs.writeFileSync(path.join(dossier, "config.json"), JSON.stringify({ dossierJeu: abime }));
+    assert.strictEqual(stockage.dossierJeu(), DOSSIER_JEU_PAR_DEFAUT, JSON.stringify(abime));
+  }
 });
 
 test("l'ancienne clé API est effacée du disque, les autres réglages sont gardés", () => {

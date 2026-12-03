@@ -330,6 +330,15 @@ test("service : parties du cache envoyées d'office (au démarrage, à la fermet
   assert.deepStrictEqual((await dl.envoyerNouvellesParties()).envoyees, 0, "déjà envoyées : rien de plus");
   assert.deepStrictEqual(trace.envoyees, [1, 2, 3]);
   assert.ok(trace.journal.some((ligne) => ligne.includes("parties du cache de Steam")));
+  // Arrêté puis relancé : le suivi repart (avant, demarrer() ne faisait plus rien après arreter()).
+  cache.push({ match_id: 4, cluster_id: 4, metadata_salt: 8 });
+  dl.demarrer();
+  await new Promise((ok) => setTimeout(ok, 10));
+  assert.deepStrictEqual(trace.envoyees, [1, 2, 3, 4], "relancé : le cache est relu au démarrage");
+  etatJeu.lance = true;
+  await dl.verifier();
+  assert.strictEqual(trace.etats.at(-1).lance, true, "relancé : le lancement du jeu est vu");
+  dl.arreter();
   const panne = service({ cache, echecEnvoi: "deadlock-api.com est surchargé" });
   const r = await panne.dl.envoyerNouvellesParties();
   assert.deepStrictEqual([r.envoyees, r.erreur], [0, "deadlock-api.com est surchargé"]);

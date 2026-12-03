@@ -313,6 +313,7 @@ function creerDeadlock({
 
   function arreter() {
     if (suivi) suivi.arreter();
+    suivi = null; // sinon demarrer() croyait le suivi encore en marche et ne relançait rien
     if (minuterieDirect) clearInterval(minuterieDirect);
     minuterieDirect = null;
   }

@@ -362,12 +362,6 @@ function notifierClientDetecte() {
   const action = actionClientDetecte({ reglages: stockage.reglagesArrierePlan(), fenetreVisible, dejaPrevenu: clientDejaSignale });
   if (!action) return;
   clientDejaSignale = true;
-  if (action === "ouvrir") {
-    if (!fenetre || fenetre.isDestroyed()) creerFenetre();
-    if (fenetre.isMinimized()) fenetre.restore();
-    fenetre.showInactive();
-    return;
-  }
   if (!Notification.isSupported()) return;
   const selection = stockage.reglagesSelection();
   const build = stockage.reglagesBuild();

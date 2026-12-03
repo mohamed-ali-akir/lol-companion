@@ -105,7 +105,6 @@ const DEADLOCK = {
     tailles: [0.066, 0.071, 0.076, 0.082, 0.088], // côtés essayés pour l'icône (Seven est dessiné plus grand que les autres)
     margeX: 0.008, // jeu horizontal autour de la place attendue
     descenteMax: 0.02, // jeu vertical (Billy et ses oreilles sont plus bas)
-    largeurZone: 0.12,
   },
 };
 

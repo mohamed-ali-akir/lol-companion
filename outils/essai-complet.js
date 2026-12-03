@@ -216,11 +216,7 @@ const API_DEADLOCK_AVANT = {
   "/v1/analytics/item-stats": [{ item_id: 11, wins: 4700, losses: 5100, matches: 9800 }, { item_id: 14, wins: 3900, losses: 3100, matches: 7000 }],
 };
 // Jamais de capture du vrai écran pendant l'essai (onglet En partie, deadlock-ecran.js) : aucune source d'écran.
-let capturesEcran = 0;
-require("electron").desktopCapturer.getSources = async () => {
-  capturesEcran++;
-  return [];
-};
+require("electron").desktopCapturer.getSources = async () => [];
 const appelsDeadlock = [];
 const fetchOrigine = globalThis.fetch;
 globalThis.fetch = async (adresse, options = {}) => {

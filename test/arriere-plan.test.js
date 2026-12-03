@@ -10,18 +10,16 @@ const { creerStockage } = require("../appli/stockage.js");
 
 test("réglages par défaut : la croix réduit, pas de démarrage avec Windows", () => {
   assert.deepStrictEqual(A.normaliserReglagesArrierePlan(undefined), {
-    fermerReduit: true, lancerAuDemarrage: false, demarrerReduit: false, prevenirClientDetecte: true, ouvrirAvecLeague: false, majAuto: true,
+    fermerReduit: true, lancerAuDemarrage: false, demarrerReduit: false, prevenirClientDetecte: true, majAuto: true,
   });
   assert.deepStrictEqual(A.normaliserReglagesArrierePlan({ fermerReduit: "non", lancerAuDemarrage: 1, prevenirClientDetecte: "?" }), {
     fermerReduit: true, // pas un booléen : valeur par défaut
     lancerAuDemarrage: false,
     demarrerReduit: false,
     prevenirClientDetecte: true,
-    ouvrirAvecLeague: false,
     majAuto: true,
   });
   assert.strictEqual(A.normaliserReglagesArrierePlan({ prevenirClientDetecte: false }).prevenirClientDetecte, false);
-  assert.strictEqual(A.normaliserReglagesArrierePlan({ ouvrirAvecLeague: true }).ouvrirAvecLeague, true);
 });
 
 test("« LoL Companion est prêt » : seulement fenêtre cachée, option cochée, une fois par lancement de League", () => {
@@ -33,12 +31,10 @@ test("« LoL Companion est prêt » : seulement fenêtre cachée, option cochée
   assert.strictEqual(A.actionClientDetecte({ reglages: undefined, fenetreVisible: false, dejaPrevenu: false }), "notifier"); // cochée par défaut
 });
 
-test("« Ouvrir la fenêtre quand League se lance » : ouvre au lieu de notifier, une fois, fenêtre cachée seulement", () => {
-  const ouvrir = { ouvrirAvecLeague: true, prevenirClientDetecte: false };
-  assert.strictEqual(A.actionClientDetecte({ reglages: ouvrir, fenetreVisible: false, dejaPrevenu: false }), "ouvrir");
-  assert.strictEqual(A.actionClientDetecte({ reglages: { ouvrirAvecLeague: true }, fenetreVisible: false, dejaPrevenu: false }), "ouvrir");
-  assert.strictEqual(A.actionClientDetecte({ reglages: ouvrir, fenetreVisible: true, dejaPrevenu: false }), null); // déjà ouverte
-  assert.strictEqual(A.actionClientDetecte({ reglages: ouvrir, fenetreVisible: false, dejaPrevenu: true }), null); // même lancement de League
+test("ancien réglage « Ouvrir la fenêtre quand League se lance » (retiré, imposé à non depuis le 17/10/2026) : ignoré", () => {
+  assert.strictEqual(A.actionClientDetecte({ reglages: { ouvrirAvecLeague: true }, fenetreVisible: false, dejaPrevenu: false }), "notifier");
+  assert.strictEqual(A.actionClientDetecte({ reglages: { ouvrirAvecLeague: true, prevenirClientDetecte: false }, fenetreVisible: false, dejaPrevenu: false }), null);
+  assert.ok(!("ouvrirAvecLeague" in A.normaliserReglagesArrierePlan({ ouvrirAvecLeague: true })));
 });
 
 test("texte de la notification : ce qui est actif", () => {
@@ -105,7 +101,7 @@ test("menu de l'icône : Ouvrir, Acceptation auto (cochée selon le réglage), Q
 test("stockage : arrière-plan imposé (démarrage avec Windows, réduit), seule la mise à jour se règle", () => {
   const stockage = creerStockage({ dossier: fs.mkdtempSync(path.join(os.tmpdir(), "arriere-plan-")) });
   assert.deepStrictEqual(stockage.reglagesArrierePlan(), {
-    fermerReduit: true, lancerAuDemarrage: true, demarrerReduit: true, prevenirClientDetecte: true, ouvrirAvecLeague: false, majAuto: true,
+    fermerReduit: true, lancerAuDemarrage: true, demarrerReduit: true, prevenirClientDetecte: true, majAuto: true,
   });
   // Un ancien choix (avant le 17/10/2026) est ignoré, sauf la case des mises à jour.
   const propres = stockage.enregistrerReglagesArrierePlan({ fermerReduit: false, lancerAuDemarrage: false, ouvrirAvecLeague: true, majAuto: false });
@@ -113,7 +109,7 @@ test("stockage : arrière-plan imposé (démarrage avec Windows, réduit), seule
   assert.strictEqual(propres.lancerAuDemarrage, true);
   assert.strictEqual(propres.demarrerReduit, true);
   assert.strictEqual(propres.fermerReduit, true);
-  assert.strictEqual(propres.ouvrirAvecLeague, false);
+  assert.strictEqual(propres.ouvrirAvecLeague, undefined);
   assert.strictEqual(propres.majAuto, false);
   assert.strictEqual(stockage.dejaPrevenuReduction(), false);
   stockage.noterPrevenuReduction();

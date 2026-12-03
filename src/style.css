@@ -681,21 +681,7 @@ button.carte-accueil:hover {
   opacity: 0.6;
 }
 
-/* Liens dans le texte, message de liste vide, aide sous une carte (plusieurs onglets) */
-.lien {
-  background: none;
-  color: var(--accent);
-  font-size: inherit;
-  font-weight: 500;
-  padding: 0;
-  text-decoration: underline;
-}
-
-.lien:hover {
-  background: none;
-  color: var(--gold-light);
-}
-
+/* Message de liste vide, aide sous une carte (plusieurs onglets) */
 .achetables-vide {
   color: var(--text-muted);
   margin-top: 10px;
@@ -1094,10 +1080,6 @@ th[aria-sort="descending"] .tri::after { content: " ▼"; }
 
 .reglages-session .field {
   max-width: 320px;
-}
-
-.check.sous-option {
-  margin-left: 28px; /* dépend de la case du dessus */
 }
 
 .ligne-reglage {
