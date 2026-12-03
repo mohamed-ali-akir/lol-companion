@@ -263,7 +263,7 @@ test("page : chaque fonction appelée existe (dans le fichier, dans un script ch
 function fonctionsDuPont(preload) {
   const code = lire(preload);
   const fonctions = {};
-  for (const m of code.matchAll(/^\s*([\w$]+):\s*\([^)]*\)\s*=>\s*ipcRenderer\.(invoke|send|on)\(\s*"([^"]+)"/gm)) fonctions[m[1]] = { type: m[2], canal: m[3] };
+  for (const m of code.matchAll(/^\s*([\w$]+):\s*\([^)]*\)\s*=>\s*\{?\s*ipcRenderer\.(invoke|send|on)\(\s*"([^"]+)"/gm)) fonctions[m[1]] = { type: m[2], canal: m[3] };
   return fonctions;
 }
 
@@ -279,6 +279,27 @@ test("ponts : la page n'utilise que des fonctions qui existent dans son preload,
     // Moins le pont en expose, moins une page détournée pourrait en faire : pas de fonction exposée pour rien.
     const inutiles = Object.keys(pont).filter((nom) => !utilisees.has(nom));
     assert.deepStrictEqual(inutiles, [], `fonctions de ${page.preload} que la page n'utilise jamais`);
+  }
+});
+
+test("ponts : aucune fonction exposée ne rend ipcRenderer à la page", () => {
+  // ipcRenderer.on() renvoie ipcRenderer, et contextBridge recopie l'objet rendu avec ses fonctions (send, invoke,
+  // on...) : une fonction « sur... » écrite sans accolades donnerait à la page tous les canaux, pas seulement le sien.
+  for (const page of Object.values(PAGES)) {
+    if (!page.preload) continue;
+    const ipcRenderer = {
+      on: () => ipcRenderer,
+      send: () => undefined,
+      invoke: () => Promise.resolve(),
+    };
+    let pont = null;
+    const electron = { ipcRenderer, contextBridge: { exposeInMainWorld: (_nom, api) => (pont = api) } };
+    const contexte = vm.createContext({ require: (module) => (module === "electron" ? electron : require(module)) });
+    vm.runInContext(lire(page.preload), contexte, { filename: page.preload });
+    assert.ok(pont, `${page.preload} n'expose rien`);
+    for (const [nom, fonction] of Object.entries(pont)) {
+      assert.notStrictEqual(fonction(() => undefined), ipcRenderer, `${page.preload} : ${nom}() rend ipcRenderer à la page`);
+    }
   }
 });
 

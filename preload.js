@@ -46,21 +46,22 @@ contextBridge.exposeInMainWorld("appli", {
 
   // Messages envoyés par main.js sans que la page les demande (surveillance en direct).
   // On ne transmet que les données, jamais l'objet "événement" d'Electron.
-  surMiseAJour: (rappel) => ipcRenderer.on("client:miseAJour", (_evenement, reponse) => rappel(reponse)),
-  surConnexion: (rappel) => ipcRenderer.on("client:connexion", (_evenement, connecte) => rappel(connecte)),
+  // Entre accolades : ipcRenderer.on() renvoie ipcRenderer, qui ne doit pas revenir à la page (voir test/page.test.js).
+  surMiseAJour: (rappel) => { ipcRenderer.on("client:miseAJour", (_evenement, reponse) => rappel(reponse)); },
+  surConnexion: (rappel) => { ipcRenderer.on("client:connexion", (_evenement, connecte) => rappel(connecte)); },
   // État de l'appli (bandeau « pas encore prête ») : { pret, message }.
-  surEtatAppli: (rappel) => ipcRenderer.on("appli:etat", (_evenement, etat) => rappel(etat)),
-  surMaitrise: (rappel) => ipcRenderer.on("maitrise:miseAJour", (_evenement, reponse) => rappel(reponse)),
-  surProgressionImport: (rappel) => ipcRenderer.on("stats:progression", (_evenement, info) => rappel(info)),
-  surAcceptation: (rappel) => ipcRenderer.on("acceptation:evenement", (_evenement, info) => rappel(info)),
-  surSelection: (rappel) => ipcRenderer.on("selection:evenement", (_evenement, info) => rappel(info)),
+  surEtatAppli: (rappel) => { ipcRenderer.on("appli:etat", (_evenement, etat) => rappel(etat)); },
+  surMaitrise: (rappel) => { ipcRenderer.on("maitrise:miseAJour", (_evenement, reponse) => rappel(reponse)); },
+  surProgressionImport: (rappel) => { ipcRenderer.on("stats:progression", (_evenement, info) => rappel(info)); },
+  surAcceptation: (rappel) => { ipcRenderer.on("acceptation:evenement", (_evenement, info) => rappel(info)); },
+  surSelection: (rappel) => { ipcRenderer.on("selection:evenement", (_evenement, info) => rappel(info)); },
   // Conseiller de draft : { etat, role, propositions, message } ou null (sélection finie).
-  surConseilDraft: (rappel) => ipcRenderer.on("draft:conseil", (_evenement, conseil) => rappel(conseil)),
+  surConseilDraft: (rappel) => { ipcRenderer.on("draft:conseil", (_evenement, conseil) => rappel(conseil)); },
   // Mise à jour de l'appli : { etape, version, nouvelle, pourcentage, message } (mise-a-jour.js).
-  surMaj: (rappel) => ipcRenderer.on("maj:etat", (_evenement, etat) => rappel(etat)),
-  surBuild: (rappel) => ipcRenderer.on("build:evenement", (_evenement, info) => rappel(info)),
+  surMaj: (rappel) => { ipcRenderer.on("maj:etat", (_evenement, etat) => rappel(etat)); },
+  surBuild: (rappel) => { ipcRenderer.on("build:evenement", (_evenement, info) => rappel(info)); },
   // Mode Deadlock : jeu lancé ou fermé, temps de jeu, parties envoyées (deadlock.js).
-  surDeadlock: (rappel) => ipcRenderer.on("deadlock:etat", (_evenement, etat) => rappel(etat)),
+  surDeadlock: (rappel) => { ipcRenderer.on("deadlock:etat", (_evenement, etat) => rappel(etat)); },
   // Acceptation auto cochée / décochée depuis le menu de l'icône (zone de notification).
-  surReglagesAcceptation: (rappel) => ipcRenderer.on("acceptation:reglages", (_evenement, reglages) => rappel(reglages)),
+  surReglagesAcceptation: (rappel) => { ipcRenderer.on("acceptation:reglages", (_evenement, reglages) => rappel(reglages)); },
 });
