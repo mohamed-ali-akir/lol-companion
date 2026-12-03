@@ -22,7 +22,6 @@ const REGLAGES_ARRIERE_PLAN_PAR_DEFAUT = {
   lancerAuDemarrage: false, // lancer l'appli au démarrage de Windows
   demarrerReduit: false, // au démarrage de Windows : sans ouvrir la fenêtre
   prevenirClientDetecte: true, // notification « LoL Companion est prêt » quand League est détecté (fenêtre cachée)
-  ouvrirAvecLeague: false, // ouvrir la fenêtre quand League se lance (fenêtre cachée ; désactivé par défaut)
   majAuto: true, // chercher les mises à jour de l'appli sur GitHub (mise-a-jour.js ; activé par défaut, décidé le 11/10/2026)
 };
 
@@ -34,7 +33,6 @@ const REGLAGES_ARRIERE_PLAN_IMPOSES = {
   lancerAuDemarrage: true,
   demarrerReduit: true,
   prevenirClientDetecte: true,
-  ouvrirAvecLeague: false,
 };
 
 /** Réglages enregistrés, avec les valeurs imposées par-dessus (seul majAuto vient de ton choix). */
@@ -54,20 +52,17 @@ function normaliserReglagesArrierePlan(r) {
     // "Démarrer réduit" n'a de sens que si l'appli se lance avec Windows.
     demarrerReduit: lancerAuDemarrage && booleen(s.demarrerReduit, d.demarrerReduit),
     prevenirClientDetecte: booleen(s.prevenirClientDetecte, d.prevenirClientDetecte),
-    ouvrirAvecLeague: booleen(s.ouvrirAvecLeague, d.ouvrirAvecLeague),
     majAuto: booleen(s.majAuto, d.majAuto),
   };
 }
 
 /**
- * League vient d'être détecté : que faire ? "ouvrir" la fenêtre (option cochée), "notifier"
- * (« LoL Companion est prêt »), ou null. Rien si la fenêtre est déjà visible ou si c'est déjà fait
+ * League vient d'être détecté : que faire ? "notifier" (« LoL Companion est prêt »), ou null. Rien si la fenêtre est déjà visible ou si c'est déjà fait
  * pour ce lancement de League.
  */
 function actionClientDetecte({ reglages, fenetreVisible, dejaPrevenu }) {
   const r = normaliserReglagesArrierePlan(reglages);
   if (fenetreVisible || dejaPrevenu) return null;
-  if (r.ouvrirAvecLeague) return "ouvrir";
   return r.prevenirClientDetecte ? "notifier" : null;
 }
 
