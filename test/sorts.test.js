@@ -103,6 +103,24 @@ test("clic : le chrono suit le temps de jeu, se termine tout seul, et repart de 
   s.arreter();
 });
 
+test("fin de partie pendant une lecture du jeu : le panneau ne revient pas après l'arrêt (ré-audit, 04/12/2026)", async (t) => {
+  const vus = [];
+  let rendre = null;
+  const s = S.creerSuiviSorts({
+    reglages: () => ({ sorts: true }),
+    lire: () => new Promise((ok) => (rendre = ok)), // lecture lente : elle finit après l'arrêt
+    afficher: (p) => vus.push(p),
+    intervalleMs: 60000,
+  });
+  t.after(() => s.arreter());
+  s.demarrer();
+  s.arreter(); // fin de partie (EndOfGame) pendant la lecture
+  rendre(JEU(600));
+  await attendre(5);
+  assert.strictEqual(vus.at(-1), null, "le panneau d'une partie finie ne doit pas réapparaître");
+  assert.strictEqual(s.estDemarre(), false);
+});
+
 test("case décochée : rien n'est affiché, et un clic ne fait rien", async (t) => {
   const { s, etat } = suivi({ actif: false });
   t.after(() => s.arreter()); // même si le test échoue : pas de minuterie oubliée

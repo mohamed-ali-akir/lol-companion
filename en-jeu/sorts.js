@@ -168,6 +168,9 @@ function creerSuiviSorts({ reglages, lire = lireJeu, afficher, intervalleMs = 10
         return envoyer(null);
       }
       const jeu = await lire();
+      // Arrêté pendant la lecture (fin de partie, appli qui quitte) : la partie lue est finie, rien à afficher
+      // (ré-audit, 04/12/2026 : le panneau revenait et restait à l'écran jusqu'à la partie suivante).
+      if (!minuterie) return;
       if (!jeu) return envoyer(null);
       if (dernier && jeu.tempsS < dernier.jeu.tempsS - 5) {
         fins.clear(); // nouvelle partie
