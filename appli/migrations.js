@@ -73,7 +73,8 @@ function sauvegarder(dossier, nomSauvegarde) {
 
 function lireConfig(dossier) {
   try {
-    return fichiers.lireJson(path.join(dossier, "config.json"));
+    const config = fichiers.lireJson(path.join(dossier, "config.json"));
+    return config && typeof config === "object" && !Array.isArray(config) ? config : {}; // « null », une liste : lus comme vides
   } catch {
     return {}; // pas encore de config (premier lancement) ou fichier abîmé (signalé par fichiers.js)
   }

@@ -52,7 +52,9 @@ function creerStockage({ dossier, plateforme = process.platform }) {
 
   function lire() {
     try {
-      return lireJson(fichier);
+      const config = lireJson(fichier);
+      // JSON valide mais pas un objet (« null », une liste) : réglages vides aussi, sinon chaque lecture levait un TypeError.
+      return config && typeof config === "object" && !Array.isArray(config) ? config : {};
     } catch {
       return {}; // pas encore de fichier (ou fichier abîmé) : réglages vides
     }
