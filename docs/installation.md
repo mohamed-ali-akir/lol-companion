@@ -46,7 +46,7 @@ relance les tests.
 | Commande | Rôle |
 |---|---|
 | `npm start` | Lance l'appli |
-| `npm test` | Lance les tests (610, dont 2 seulement sur Mac) |
+| `npm test` | Lance les tests (615, dont 2 seulement sur Mac) |
 | `npm run build` | Crée l'installateur dans `dist/` (sans le publier) |
 | `npm run build:local` | Installateur **de test** pour ce PC : numéro `version suivante-local.N` (ex. `1.4.1-local.2`), jamais celui d'une version publiée ; la mise à jour automatique ne l'écrase pas, la vraie version suivante le remplacera |
 | `npm run essai` | Essai de bout en bout : la vraie appli sur un faux client League (compte fictif), chaque onglet ouvert (mode Deadlock compris : faux Deadlock « lancé » et fausse deadlock-api.com), aucune erreur tolérée. `CAPTURES=docs/captures npm run essai` refait aussi les captures du README |
@@ -66,7 +66,9 @@ reste forcé en 4.3.0 (`overrides` de `package.json`). electron-updater, livré 
 corrigée en 8.1.1) et `minimatch` 9 et 10 (GHSA-g3hv-75wg-m249, corrigée en 11) sont forcés eux aussi dans `overrides` :
 electron-builder demande encore `tar` 7 et `minimatch` 10. Ils ne servent qu'à fabriquer l'installateur. Vérifié sous
 Windows : l'appli fabriquée contient les mêmes fichiers, au même contenu, qu'avant (seul `package.json` change).
-Retirer ces lignes quand electron-builder accepte ces versions. Ne pas lancer `npm audit fix --force` : il
+Depuis le 04/12/2026, chaque override est une version exacte (pas une plage « ^ ») : un test
+(`test/workflows.test.js`) vérifie qu'elle est bien celle du `package-lock.json`. Retirer ces lignes quand
+electron-builder accepte ces versions. Ne pas lancer `npm audit fix --force` : il
 fait **redescendre** electron-builder en 25.1.
 
 ### Mises à jour

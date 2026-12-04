@@ -77,9 +77,9 @@ Une capture de chaque onglet et le détail de chaque fonction : [docs/fonctionna
 | Appli de bureau | Electron | 44.11.6 |
 | Exécution et tests | Node.js (`node:test`, sans framework de test) | 24 ou plus (`.nvmrc`) |
 | Interface | HTML, CSS et JavaScript sans framework, graphiques SVG dessinés à la main | — |
-| Connexion en direct au client | ws | 8.23 |
+| Connexion en direct au client | ws | 8.23.1 |
 | Mise à jour automatique | electron-updater (Releases GitHub) | 6.8.12 |
-| Installateur | electron-builder (NSIS sous Windows, `.dmg` sur Mac) | 26 |
+| Installateur | electron-builder (NSIS sous Windows, `.dmg` sur Mac) | 26.18.1 |
 | CI et publication | GitHub Actions (tests, essai de bout en bout, sonde quotidienne, publication sur étiquette) | — |
 
 ## Installer et démarrer
@@ -105,7 +105,7 @@ version et version Mac : [docs/installation.md](docs/installation.md).
 ## Tests
 
 ```bash
-npm test        # 610 tests node:test (dont 2 seulement sur Mac), sans lancer Electron
+npm test        # 615 tests node:test (dont 2 seulement sur Mac), sans lancer Electron
 npm run essai   # la vraie appli sur un faux client League, chaque onglet ouvert, aucune erreur tolérée
 npm run sonde   # les vrais Lolalytics, OP.GG, arammayhem.com et deadlock-api.com répondent-ils comme prévu ?
 ```
@@ -113,7 +113,7 @@ npm run sonde   # les vrais Lolalytics, OP.GG, arammayhem.com et deadlock-api.co
 Les tests utilisent un faux client League (HTTPS et WebSocket sur `127.0.0.1`, certificat fabriqué au lancement) et
 des copies enregistrées des sites. Ils couvrent la lecture du client, les calculs d'XP et de stats, l'acceptation et
 la sélection automatiques, les builds, la mise à jour, les fichiers de données, la page (scripts, identifiants, ponts
-vers le processus principal) et les workflows. GitHub lance tests et essai à chaque envoi (`tests.yml`) et la sonde
+vers le processus principal) et les workflows. GitHub lance tests et essai à chaque envoi sur `main` et sur chaque pull request (`tests.yml`) et la sonde
 chaque jour (`sonde.yml`, qui ouvre une issue si un site a changé).
 
 ## Architecture
@@ -159,8 +159,9 @@ Détail complet, décisions et données gardées sur ton PC : [docs/securite.md]
   apparaissent que si quelqu'un les a envoyées (l'appli, une fois la partie ouverte dans l'historique du jeu, ou un
   joueur de la partie qui utilise l'outil du site). Deadlock n'a pas d'API locale : l'onglet En partie ne connaît ta
   partie que si deadlock-api.com la voit, ou par les héros reconnus sur l'écran (ou cliqués).
-- Le code de la page (`src/onglets/`) et la partie Electron de l'arrière-plan (icône, fenêtre cachée, démarrage de
-  Windows) n'ont pas de tests automatiques : ils sont vérifiés en lançant l'appli.
+- Le code de la page (`src/onglets/`) n'a pas de tests unitaires : il est vérifié par l'essai de bout en bout
+  (`npm run essai`, lancé par GitHub), qui ouvre chaque onglet. La partie Electron de l'arrière-plan (icône, fenêtre
+  cachée, démarrage de Windows) n'a aucun test automatique : elle est vérifiée en lançant l'appli.
 - L'appli n'est signée ni pour Windows ni pour Apple ; la version Mac n'a pas encore été essayée sur un vrai Mac.
 
 ## Documentation

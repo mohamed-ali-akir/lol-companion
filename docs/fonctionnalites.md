@@ -149,8 +149,8 @@ converti pour l'Arena »).
 « Objet de mage légendaire » ou « Objet prismatique » dans le build sont les enclumes de la boutique Arena (on les
 achète, puis on choisit l'objet). L'onglet Build peut aussi afficher le build Arena de n'importe quel champion. Puis :
 - compose le build comme Lolalytics : **Départ, Objet 1, Bottes, Objets 2 à 5**, chacun avec **3 choix** (le
-  recommandé + 2 pour t'adapter), avec taux de victoire, part des achats, nombre de parties et minute d'achat
-  (« ⚠ peu de données » sous 200 parties). Si Lolalytics ne répond pas, le build d'OP.GG prend le relais ;
+  recommandé + 2 pour t'adapter), avec taux de victoire, part des achats et minute d'achat (pastille
+  « peu de données » sous 200 parties ; le nombre de parties du build entier est affiché en tête). Si Lolalytics ne répond pas, le build d'OP.GG prend le relais ;
 - crée la **page de runes** « Hwei · Mid · LoL Companion » (runes d'OP.GG, ou celles recommandées par Riot en secours) :
   **une seule** page de l'appli à la fois. La page de la partie d'avant (Hwei) est remplacée par celle du nouveau
   champion (Akshan), retrouvée par son nom **ou par son identifiant**, gardé dans `config.json` (`pageRunes`), même
@@ -171,7 +171,8 @@ achète, puis on choisit l'objet). L'onglet Build peut aussi afficher le build A
   1 magique) → **Coques en acier** ; 2 tanks ou plus → un **objet anti-tank** (Dominik, Couperet noir, Bâton du vide,
   Liandry...) remonte en objet 3, 4 ou 5 (deux avec 3 tanks), sauf si le build en a déjà. Seulement des objets que les
   joueurs du champion achètent vraiment à cet emplacement (200 parties au moins). Chaque changement est expliqué dans
-  l'onglet Build (« Bottes : Sandales de Mercure, contre 3 ennemis à dégâts magiques (Malphite, Ornn, Ahri) ») et
+  l'onglet Build, dans la carte de l'étape changée (« Adapté à l'équipe adverse : 3 ennemis à dégâts magiques
+  (Malphite, Ornn, Ahri), au lieu de … ») et
   dans le titre du bloc de la boutique (« Bottes (contre 3 magiques) ») ; l'ancien choix reste proposé dans le bloc
   (`adversaires.js`, numéros des objets dans `donnees-jeu.js`) ;
 - choisit tes **sorts d'invocateur** (sa case) : les plus joués d'après OP.GG, chaque sort gardé sur ta touche
