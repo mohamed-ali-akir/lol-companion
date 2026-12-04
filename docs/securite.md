@@ -21,7 +21,8 @@ Ce que l'appli fait et ne fait pas, ce qu'elle envoie sur Internet, et ce qu'ell
   17/10/2026 : il lit Lolalytics comme le reste du build). La page web de l'appli, elle, ne se connecte
   à rien (Content-Security-Policy inchangée).
 - **Mode Deadlock** (décision du propriétaire, 27/10/2026) : deadlock-api.com (`deadlock-api.js`), quand tu
-  ouvres un onglet Deadlock. Envoyé : ton numéro de compte Steam (public, pour TON historique), le héros, la période et
+  ouvres un onglet Deadlock, et aussi au lancement de l'appli et à la fermeture de Deadlock (envoi des parties
+  trouvées dans le cache de Steam). Envoyé : ton numéro de compte Steam (public, pour TON historique), le héros, la période et
   le niveau choisis ; et, automatiquement (depuis la 1.5.1), le numéro, le serveur et la clé des parties trouvées dans
   le cache de Steam. Jamais ton pseudo. Sur le PC, l'appli ne regarde que la liste des programmes, ton
   compte Steam et ce cache : jamais la mémoire de Deadlock, jamais d'affichage par-dessus (anti-triche).
@@ -38,7 +39,9 @@ Ce que l'appli fait et ne fait pas, ce qu'elle envoie sur Internet, et ce qu'ell
 - Interdit par les règles de Riot, donc absent : révéler les pseudos en sélection des champions, donner une info en
   jeu que les joueurs n'ont pas normalement.
 - **Chronos des sorts adverses** : exception décidée par le propriétaire (10/10/2026), comme Porofessor ou Blitz. C'est
-  le joueur qui clique quand il voit un sort utilisé ; l'appli ne fait que compter. Les chronos des **ultimes**
+  le joueur qui clique quand il voit un sort utilisé ; l'appli ne fait que compter. Même case, les **pings** des sorts
+  adverses sont lus dans le chat du jeu : chaque seconde de partie, la zone du chat est capturée et lue sur le PC
+  (OCR de Windows ou du Mac), puis la capture est effacée ; rien n'est envoyé (`en-jeu/pings.js`). Les chronos des **ultimes**
   adverses sont absents : Riot les interdit depuis le 13/03/2025, même manuels.
 - **Pick et ban automatiques** : les règles de Riot interdisent aussi de choisir ou bannir à la place du joueur. Le
   propriétaire du projet a choisi de l'ajouter quand même (02/10/2026), en connaissance du risque pour son compte

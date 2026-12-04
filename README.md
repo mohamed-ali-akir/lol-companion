@@ -105,7 +105,7 @@ version et version Mac : [docs/installation.md](docs/installation.md).
 ## Tests
 
 ```bash
-npm test        # 615 tests node:test (dont 2 seulement sur Mac), sans lancer Electron
+npm test        # 624 tests node:test (dont 2 seulement sur Mac), sans lancer Electron
 npm run essai   # la vraie appli sur un faux client League, chaque onglet ouvert, aucune erreur tolérée
 npm run sonde   # les vrais Lolalytics, OP.GG, arammayhem.com et deadlock-api.com répondent-ils comme prévu ?
 ```
@@ -121,7 +121,7 @@ chaque jour (`sonde.yml`, qui ouvre une issue si un site a changé).
 ```
 Client League (lockfile, API locale 127.0.0.1) --HTTPS + WebSocket--> processus principal (main.js et ses modules)
 Partie en cours (API de Riot, 127.0.0.1:2999)  --HTTPS-------------->        |            |
-Lolalytics, OP.GG, arammayhem.com, deadlock-api.com <--HTTPS, lecture seule--+            | IPC (preload.js)
+Lolalytics, OP.GG, arammayhem.com, deadlock-api.com <--HTTPS (voir Sécurité)-+            | IPC (preload.js)
                                                                                           v
                                           page (src/index.html, src/onglets/) et fenêtre transparente du jeu
 ```
