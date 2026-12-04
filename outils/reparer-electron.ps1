@@ -51,12 +51,18 @@ Write-Host "6/7 Ecriture de path.txt (indique a Electron le nom de son executabl
 Set-Content -Path node_modules\electron\path.txt -Value "electron.exe" -NoNewline
 
 Write-Host "7/7 Autorisation du script d'installation d'electron-winstaller (pour npm run build)" -ForegroundColor Cyan
+# $ErrorActionPreference = 'Stop' n'arrete pas le script quand un programme externe echoue : chaque code de sortie
+# est controle (avant, un "npm test" en echec finissait quand meme par "Termine").
 npm install-scripts approve electron-winstaller
+if ($LASTEXITCODE -ne 0) { throw "npm install-scripts a echoue (code $LASTEXITCODE)" }
 npm rebuild electron-winstaller
+if ($LASTEXITCODE -ne 0) { throw "npm rebuild a echoue (code $LASTEXITCODE)" }
 
 Write-Host ""
 Write-Host "Verification : version d'Electron puis tests" -ForegroundColor Green
 npx electron --version
+if ($LASTEXITCODE -ne 0) { throw "Electron ne demarre pas (code $LASTEXITCODE)" }
 npm test
+if ($LASTEXITCODE -ne 0) { throw "des tests echouent (code $LASTEXITCODE) : regarde les lignes en rouge ci-dessus" }
 Write-Host ""
 Write-Host "Termine. Lance maintenant : npm start" -ForegroundColor Green
