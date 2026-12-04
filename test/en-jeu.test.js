@@ -76,8 +76,9 @@ const FAILLE = { map: { id: 11 }, gameData: { queue: { id: 420, mapId: 11 } } };
 const MAYHEM = { map: { id: 12 }, gameData: { queue: { id: 2400, gameMode: "KIWI", mapId: 12 } } };
 const ARENA = { map: { id: 30 }, gameData: { queue: { id: 1700, gameMode: "CHERRY", mapId: 30 } } };
 
-function enJeu({ plateforme = "win32", partie = FAILLE, mediaAccess, reglages = { augments: true, sorts: true } } = {}) {
+function enJeu({ plateforme = "win32", partie = FAILLE, mediaAccess, reglages = { augments: true, sorts: true }, lirePartie = async () => partie, lireLangueJeu = async () => "en_US", obtenirAliasChampions = async () => new Map([[103, "Ahri"], [222, "Jinx"]]) } = {}) {
   const journal = [];
+  const langues = []; // langue donnée à chaque lecteur d'écran créé
   const erreurs = [];
   const { electron, fenetres } = fausseElectron({ mediaAccess });
   const augments = fauxSuivi(journal, "augments");
@@ -87,7 +88,7 @@ function enJeu({ plateforme = "win32", partie = FAILLE, mediaAccess, reglages = 
     plateforme,
     dossierAppli: "/appli",
     stockage: () => ({ dossierJeu: () => "/jeu-absent", reglagesBuild: () => reglages, positionSorts: () => ({ x: 0.4, y: 0.1 }) }),
-    obtenirAliasChampions: async () => new Map([[103, "Ahri"], [222, "Jinx"]]),
+    obtenirAliasChampions,
     lecteurArammayhem: { augments: async () => ({ champion: [], global: [{ nom: "Hellbent", note: "S", rang: 3, apparition: 0.2 }] }) },
     lecteurLolalytics: {
       arena: async () => ({ victoireChampion: 0.5, augments: new Map([[48, { victoire: 0.62, choix: 0.1, parties: 900 }]]), prismatiques: new Map([[447108, { victoire: 0.7, choix: 0.2, parties: 900 }]]) }),
@@ -103,16 +104,20 @@ function enJeu({ plateforme = "win32", partie = FAILLE, mediaAccess, reglages = 
       }
     },
     fabriques: {
-      lirePartie: async () => partie,
+      lirePartie,
+      lireLangueJeu,
       lireAugmentsClient: async () => [{ id: 48, nom: "Hellbent" }], // cherry-augments.json du client
       lireObjets: async () => ({ noms: new Map([[447108, "Sculpteur de rune"], [3089, "Coiffe de Rabadon"]]) }), // items.json du client
       creerSuiviAugments: augments.fabrique,
       creerSuiviSorts: sorts.fabrique,
-      creerLecteurEcran: () => ({ lire: async () => [], arreter: () => journal.push("ecran:arreter") }),
+      creerLecteurEcran: ({ langue }) => {
+        langues.push(langue);
+        return { lire: async () => [], arreter: () => journal.push("ecran:arreter") };
+      },
     },
   });
   module.demarrer();
-  return { module, journal, erreurs, fenetres, augments: augments.suivi, sorts: sorts.suivi };
+  return { module, journal, erreurs, fenetres, langues, augments: augments.suivi, sorts: sorts.suivi };
 }
 const attendre = () => new Promise((ok) => setImmediate(ok));
 
@@ -190,6 +195,39 @@ test("phases : chronos sur la Faille, augments en ARAM Mayhem et en Arena, tout 
   await attendre();
   assert.deepStrictEqual(fin.journal.sort(), ["augments:arreter", "sorts:arreter"]);
   assert.deepStrictEqual([faille.erreurs, mayhem.erreurs, arena.erreurs, fin.erreurs], [[], [], [], []]);
+});
+
+test("phases : une fin de partie pendant la lecture de la partie l'emporte, rien n'est démarré après (ré-audit, 04/12/2026)", async () => {
+  for (const partie of [FAILLE, MAYHEM]) {
+    let rendre = null;
+    const { module, journal } = enJeu({ lirePartie: () => new Promise((ok) => (rendre = ok)) });
+    module.surPhase("InProgress"); // lecture de la partie en cours (lente)
+    module.surPhase("EndOfGame"); // la partie se termine avant la réponse
+    rendre(partie);
+    await new Promise((ok) => setTimeout(ok, 20));
+    assert.deepStrictEqual(journal.filter((l) => l.endsWith(":demarrer")), [], `${partie === FAILLE ? "Faille" : "ARAM Mayhem"} : rien ne doit tourner après la fin`);
+  }
+});
+
+test("Faille : les pings du chat sont lus dans la langue du jeu, pas toujours en anglais (ré-audit, 04/12/2026)", async () => {
+  const { module, sorts, langues, journal } = enJeu({ partie: FAILLE, lireLangueJeu: async () => "fr_FR" });
+  module.surPhase("InProgress");
+  await new Promise((ok) => setTimeout(ok, 20));
+  assert.ok(journal.includes("sorts:demarrer"));
+  await sorts.options.lireChat().catch(() => {}); // première lecture du chat : crée le lecteur d'écran
+  assert.deepStrictEqual(langues, ["fr_FR"]);
+});
+
+test("panneau des sorts retiré pendant la lecture des alias : il ne revient pas (ré-audit, 04/12/2026)", async () => {
+  let rendre = null;
+  const { sorts, module, fenetres } = enJeu({ obtenirAliasChampions: () => new Promise((ok) => (rendre = ok)) });
+  sorts.options.afficher([{ alias: "Ahri", sorts: [] }]); // panneau d'une partie, alias pas encore lus
+  sorts.options.afficher(null); // fin de partie
+  rendre(new Map([[103, "Ahri"]]));
+  await attendre();
+  await attendre();
+  assert.strictEqual(fenetres.length, 0, "aucun panneau à montrer : pas de fenêtre");
+  module.souris(true); // ne plante pas
 });
 
 test("augments : stats et étiquettes de Lolalytics en Arena, d'arammayhem.com en ARAM Mayhem", async () => {
