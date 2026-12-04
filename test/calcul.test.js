@@ -246,19 +246,21 @@ test("rythme réel : aucun point, un point, un seul jour -> pas de rythme", () =
 });
 
 test("rythme réel : XP par jour sur les 7 derniers jours", () => {
-  const maintenant = new Date("2026-09-30T20:00:00");
+  // Heures en UTC (Z) : en heure locale, un changement d'heure entre deux points (Nouvelle-Zélande, 27/09/2026)
+  // retirait une heure aux 10 jours et le test échouait selon le fuseau du PC (ré-audit, 04/12/2026).
+  const maintenant = new Date("2026-09-30T20:00:00Z");
   const points = [
-    pt("2026-09-10T12:00:00", 0), // trop vieux, sauf le dernier d'avant la fenêtre
-    pt("2026-09-20T12:00:00", 10000), // dernier point d'avant la fenêtre = départ
-    pt("2026-09-25T12:00:00", 12000),
-    pt("2026-09-30T12:00:00", 17000),
+    pt("2026-09-10T12:00:00Z", 0), // trop vieux, sauf le dernier d'avant la fenêtre
+    pt("2026-09-20T12:00:00Z", 10000), // dernier point d'avant la fenêtre = départ
+    pt("2026-09-25T12:00:00Z", 12000),
+    pt("2026-09-30T12:00:00Z", 17000),
   ];
   const r = S.rythmeRecent(points, maintenant);
   assert.strictEqual(r.xpParJour, 700); // 7000 XP en 10 jours
   assert.strictEqual(r.jours, 10);
 
   // Tout récent (2 jours) : on part du premier point.
-  const court = S.rythmeRecent([pt("2026-09-29T12:00:00", 1000), pt("2026-09-30T12:00:00", 1600)], maintenant);
+  const court = S.rythmeRecent([pt("2026-09-29T12:00:00Z", 1000), pt("2026-09-30T12:00:00Z", 1600)], maintenant);
   assert.strictEqual(court.xpParJour, 600);
 });
 
