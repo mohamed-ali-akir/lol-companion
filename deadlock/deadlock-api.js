@@ -30,8 +30,8 @@ const ICONES_EN_MEME_TEMPS = 6;
 // image de plusieurs Go une fois décompressée (audit, 01/12/2026).
 const COTE_MAX_ICONE = 512;
 const SITE = "deadlock-api.com";
-const DUREE_JOUEUR_MS = 5 * 60 * 1000;
-const DUREE_DIRECT_MS = 20 * 1000; // ta partie en direct : relue au plus toutes les 20 s // ton historique change après chaque partie : 5 minutes de cache seulement
+const DUREE_JOUEUR_MS = 5 * 60 * 1000; // ton historique change après chaque partie : 5 minutes de cache seulement
+const DUREE_DIRECT_MS = 20 * 1000; // ta partie en direct : relue au plus toutes les 20 s
 const JOURS_TIER_LISTE = 14; // « héros du moment » : les 2 dernières semaines (un patch tous les 15 jours environ)
 const JOURS_BUILD = 30; // build et contres : 30 jours, pour avoir assez de parties sur chaque objet
 const CLES_PAR_ENVOI = 1000; // même limite que l'outil du site
@@ -149,7 +149,7 @@ function creerLecteurDeadlock({ appeler = (...a) => fetch(...a), maintenant = Da
     const aLire = [];
     for (const h of Array.isArray(herosBrut) ? herosBrut : []) {
       const url = h && h.images && typeof h.images.icon_image_small === "string" ? h.images.icon_image_small : null;
-      if (!Number.isInteger(h.id) || !url || h.disabled === true || h.player_selectable === false) continue;
+      if (!h || !Number.isInteger(h.id) || !url || h.disabled === true || h.player_selectable === false) continue;
       let lien;
       try {
         lien = new URL(url);
