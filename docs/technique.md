@@ -207,8 +207,9 @@ inattendu n'est jamais une raison de planter, l'appli affiche ce qu'elle a.
     `Nom(valeur1, valeur2)`), lu par un petit analyseur testé (`analyserTexteOpgg`). Vérifié en direct : `position`
     est obligatoire et `all` / `none` sont refusés, donc en ARAM on envoie `mid` (les stats ARAM ne dépendent pas
     du rôle) ; les noms sont tolérants (`MONKEYKING`, `MONKEY_KING` et `WUKONG` marchent).
-  - **Runes** : la page « LoL Companion » est supprimée puis recréée (plus simple et plus fiable qu'une
-    modification) ; les pages qui ont un autre nom ne sont jamais touchées.
+  - **Runes** : la page de l'appli (nom qui finit par « LoL Companion » ou « LoLC », comme « Hwei · Mid · LoL Companion »,
+    ou page créée la fois d'avant, retrouvée par son identifiant) est supprimée puis recréée (plus simple et plus fiable
+    qu'une modification) ; les pages du joueur ne sont jamais touchées (`lol/runes.js`).
   - **Set d'objets** : le `PUT` du client remplace TOUTE la liste des sets. Depuis le 19/10/2026, l'appli n'y écrit
     que les sets du champion actuel ; tes autres sets sont d'abord copiés dans `sets-sauvegarde.json` (si la copie
     échoue, rien n'est retiré), par compte, sans jamais en oublier un (`sauvegarde-sets.js`).
@@ -238,7 +239,7 @@ inattendu n'est jamais une raison de planter, l'appli affiche ce qu'elle a.
   - affichage : fenêtre transparente toujours au premier plan, qui **laisse passer les clics** (`setIgnoreMouseEvents`)
     et ne prend jamais la main au jeu (`focusable: false`, `showInactive`), avec son propre pont (`preload-overlay.js` :
     étiquettes, panneau des sorts et souris, rien d'autre) ; étiquette à 19 % de la hauteur de l'écran sous le titre, dans le bas vide de la carte.
-- **Augments Arena** (19/10/2026, mêmes fichiers) : même lecture d'écran pendant une Arena (files 1700 / 1710, mode
+- **Augments Arena** (19/10/2026, mêmes fichiers) : même lecture d'écran pendant une Arena (files 1700 / 1710 / 1750, mode
   `CHERRY` : le nom interne de l'Arena, dont l'ARAM Mayhem reprend les cartes). Seule la source des stats change :
   - **Lolalytics** (`lolalytics.js`, `donneesArena`) : page Arena de ton champion
     (`https://lolalytics.com/lol/<champion>/arena/build/`), même lecture que le build (bloc `qwik/json`). Elle donne,

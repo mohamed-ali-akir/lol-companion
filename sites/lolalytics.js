@@ -34,7 +34,8 @@ const { detecterFamilles, ajouterExclus, familleObjet } = require("../lol/famill
 const URL_LOLALYTICS = "https://lolalytics.com";
 const URL_API = "https://a1.lolalytics.com"; // synergies (conseiller de draft)
 
-const EXCEPTIONS_NOMS = { monkeyking: "wukong" };
+// Sans prototype : « constructor » ou « tostring » n'y trouvent pas une fonction héritée d'Object (ré-audit, 04/12/2026).
+const EXCEPTIONS_NOMS = Object.assign(Object.create(null), { monkeyking: "wukong" });
 // Tables sans prototype : un rôle ou une voie reçu d'ailleurs (« toString », « constructor ») n'y trouve rien.
 const VOIES = Object.assign(Object.create(null), { top: "top", jungle: "jungle", middle: "middle", bottom: "bottom", utility: "support" });
 const PAS_DE_BOTTES = 9999; // option "No Boots" de Lolalytics

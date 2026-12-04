@@ -171,6 +171,7 @@ test("arammayhem : page des augments -> tous les augments (notes tous champions)
   assert.strictEqual(M.pourcentage("abc"), null);
   assert.strictEqual(M.nomArammayhem("MonkeyKing"), "wukong");
   assert.strictEqual(M.nomArammayhem("KSante"), "ksante");
+  assert.strictEqual(M.nomArammayhem("constructor"), "constructor"); // pas la fonction héritée d'Object
 });
 
 function fauxSite(pages) {

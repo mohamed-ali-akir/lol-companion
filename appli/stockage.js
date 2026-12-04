@@ -11,7 +11,6 @@
  *  - les réglages de l'acceptation automatique (désactivée par défaut) ;
  *  - les réglages du pick et du ban automatiques et tes listes de champions (désactivés par défaut) ;
  *  - les réglages du build automatique : stats OP.GG, runes, set d'objets (désactivés par défaut) ;
- *  - les réglages de la session (début de session, alertes de pause) ;
  *  - les réglages de l'arrière-plan (fermer = réduire, démarrage avec Windows) ;
  *  - si l'assistant de première ouverture a déjà été vu (assistantVu) ;
  *  - les réglages du mode Deadlock (niveau des stats, héros repérés sur l'écran : deadlock.js, normaliserReglagesDeadlock).
@@ -52,7 +51,9 @@ function creerStockage({ dossier, plateforme = process.platform }) {
 
   function lire() {
     try {
-      return lireJson(fichier);
+      const config = lireJson(fichier);
+      // JSON valide mais pas un objet (« null », une liste) : réglages vides aussi, sinon chaque lecture levait un TypeError.
+      return config && typeof config === "object" && !Array.isArray(config) ? config : {};
     } catch {
       return {}; // pas encore de fichier (ou fichier abîmé) : réglages vides
     }

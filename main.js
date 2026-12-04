@@ -88,10 +88,10 @@ let icone = null; // icône dans la zone de notification (Tray)
 let quitteEnCours = false; // true quand on quitte vraiment (menu "Quitter") : la croix ne cache plus
 const DOSSIER_ASSETS = path.join(__dirname, "assets");
 
-// Journal sur le disque (journal.js) : créé quand l'appli est prête ; avant, les messages ne vont qu'au terminal.
+// Journal sur le disque (journal.js) : créé quand l'appli est prête ; avant, les messages sont perdus.
 let journal = { ecrire: () => {} };
 
-/** Écrit dans le journal (journal.txt) et dans le terminal (npm start). */
+/** Écrit dans le journal (journal.txt) seulement ; signalerErreur écrit aussi dans le terminal (npm start). */
 function noter(...morceaux) {
   journal.ecrire(...morceaux);
 }
@@ -354,8 +354,8 @@ async function notifierPartieTrouvee({ autoActif, delaiSecondes }) {
 
 /**
  * League vient d'être détecté. Seulement si la fenêtre est cachée (sinon tu vois déjà que l'appli marche) et une fois
- * par lancement de League (Paramètres, Arrière-plan) : soit on ouvre la fenêtre (sans voler le clavier au client
- * qui démarre), soit on affiche la notification « LoL Companion est prêt ».
+ * par lancement de League (Paramètres, Arrière-plan) : notification « LoL Companion est prêt » (la fenêtre n'est
+ * jamais ouverte toute seule : actionClientDetecte, arriere-plan.js).
  */
 function notifierClientDetecte() {
   const fenetreVisible = Boolean(fenetre && !fenetre.isDestroyed() && fenetre.isVisible());
@@ -744,7 +744,7 @@ function creerIcone() {
   }
 }
 
-/** Lancement au démarrage de Windows (rien à faire sur les autres systèmes). */
+/** Lancement à l'ouverture de session, sur Windows et sur Mac (rien à faire sur les autres systèmes). */
 function appliquerDemarrageWindows(reglages) {
   if (process.platform !== "win32" && process.platform !== "darwin") return;
   // Seule l'appli INSTALLÉE s'inscrit au démarrage de Windows. Lancée depuis le projet (npm start, VS Code),
