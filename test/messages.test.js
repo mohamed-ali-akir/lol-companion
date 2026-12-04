@@ -228,6 +228,10 @@ test("consulter un build : demande vérifiée ; les deux sites en panne -> erreu
 test("mise à jour : indisponible hors appli installée ; installer seulement une mise à jour prête (ou la page Mac)", async () => {
   const { ipc } = brancher();
   assert.deepStrictEqual(await ipc.demander("maj:lire"), { etape: "indisponible", version: "1.3.3", raison: "projet" });
+  for (const [emballee, raison] of [[false, "projet"], [true, "mac"]]) {
+    const { ipc: mac } = brancher({ config: () => ({ plateforme: "darwin", emballee }) });
+    assert.strictEqual((await mac.demander("maj:lire")).raison, raison, `Mac, appli installée : ${emballee}`);
+  }
   assert.strictEqual(await ipc.demander("maj:installer"), false);
 
   for (const [etape, attendu, installation] of [["prete", "installe", true], ["disponible", "installe", false], ["recherche", false, false]]) {

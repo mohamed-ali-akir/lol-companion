@@ -72,7 +72,7 @@ function listeChampions(noms) {
  *  - estPage(evenement), estOverlay(evenement) : le message vient-il de la page de l'appli / de la fenêtre du jeu ?
  *  - stockage(), progression(), historiqueParties() : fichiers de données ;
  *  - remettreSets() : tes sets sauvegardés remis dans le client (renvoie leur nombre) ;
- *  - config() : { dossierJeuParDefaut, plateforme, autorisationEcran, lancement } ;
+ *  - config() : { dossierJeuParDefaut, plateforme, emballee, autorisationEcran, lancement } ;
  *  - lireCompte(), lireMaitrise(), importerHistorique(), obtenirNomsChampions(), analyserOpgg(c), analyserLolalytics(c) ;
  *  - lireChallenge() : progression du challenge Arena (challenge.js) ;
  *  - deadlock() : le service du mode Deadlock (deadlock.js) ;
@@ -188,7 +188,9 @@ function brancherMessages(ipcMain, services) {
   repondre("maj:lire", () => {
     const miseAJour = s.majAppli();
     if (miseAJour) return miseAJour.lire();
-    return { etape: "indisponible", version: s.versionAppli(), raison: s.config().plateforme === "darwin" ? "mac" : "projet" };
+    // « mac » seulement pour l'appli installée : lancée depuis le projet sur Mac, c'est « projet » (ré-audit, 04/12/2026).
+    const { plateforme, emballee } = s.config();
+    return { etape: "indisponible", version: s.versionAppli(), raison: emballee && plateforme === "darwin" ? "mac" : "projet" };
   });
   repondre("maj:verifier", () => {
     const miseAJour = s.majAppli();

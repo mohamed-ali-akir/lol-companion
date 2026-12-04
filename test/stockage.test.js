@@ -166,3 +166,12 @@ test("assistant de première ouverture : pas vu au départ, vu pour toujours ens
   stockage.noterAssistantVu();
   assert.strictEqual(contenuFichier(), avant);
 });
+
+test("dossier du jeu non réglé : celui de la plateforme donnée au stockage", () => {
+  const { dossierJeuParDefaut } = require("../appli/stockage.js");
+  for (const plateforme of ["win32", "darwin"]) {
+    const dossier = fs.mkdtempSync(path.join(os.tmpdir(), "lol-stockage-"));
+    const stockage = creerStockage({ dossier, plateforme });
+    assert.strictEqual(stockage.dossierJeu(), dossierJeuParDefaut(plateforme), plateforme);
+  }
+});

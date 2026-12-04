@@ -21,10 +21,19 @@ const { telecharger } = require("../appli/internet.js");
 const lireJsonDeadlock = async (adresse) =>
   JSON.parse(await telecharger({ appeler: (...a) => fetch(...a), adresse, site: "deadlock-api.com", Erreur: Error, delaiMs: 30000 }));
 
-const lolalytics = creerLecteurLolalytics();
-const opgg = creerLecteurOpgg();
-const arammayhem = creerLecteurArammayhem();
-const deadlock = creerLecteurDeadlock();
+// Lecteurs des sites, avec leur cache. Recréés avant un 2e essai (ré-audit, 04/12/2026) : sinon le 2e essai relisait
+// en cache la réponse du 1er (un 200 au contenu passager, comme un joueur sans historique ce jour-là) et ne servait à rien.
+let lolalytics, opgg, arammayhem, deadlock;
+function creerLecteurs() {
+  lolalytics = creerLecteurLolalytics();
+  opgg = creerLecteurOpgg();
+  arammayhem = creerLecteurArammayhem();
+  deadlock = creerLecteurDeadlock();
+}
+creerLecteurs();
+
+/** Joueurs attendus dans le détail d'une partie Deadlock : 6 contre 6, ou 4 contre 4 en Street Brawl. */
+const joueursAttendus = (type) => (type === "Street Brawl" ? 8 : 12);
 
 /** Échoue avec un message clair si la condition est fausse. */
 function exiger(condition, message) {
@@ -121,7 +130,9 @@ const VERIFICATIONS = [
       // Détail de sa dernière partie (bouton « Détail » de l'Accueil, 31/10/2026)
       const detail = DS.detailPartie(await deadlock.partie(parties[0].id), await deadlock.nomsHeros(), await deadlock.objets(), id);
       const joueurs = detail.equipes.flatMap((e) => e.joueurs);
-      exiger(joueurs.length === 12, `${joueurs.length} joueurs dans le détail de la partie`);
+      // Street Brawl (4 contre 4) : 8 joueurs, pas 12 (la sonde du 04/12/2026 a signalé « 8 joueurs » à tort).
+      const attendus = joueursAttendus(parties[0].type);
+      exiger(joueurs.length === attendus, `${joueurs.length} joueurs dans le détail de la partie (${attendus} attendus, ${parties[0].type})`);
       exiger(joueurs.some((j) => j.toi) && joueurs.every((j) => j.objets.length > 0 && !j.nom.startsWith("Héros n°")), "détail : joueur, objets ou héros illisibles");
       return `${r.nombre} parties lues pour un joueur du classement, détail de la dernière lisible`;
     }
@@ -158,21 +169,32 @@ const VERIFICATIONS = [
 const PAUSE_AVANT_NOUVEL_ESSAI_MS = Number(process.env.SONDE_PAUSE_MS || 30000);
 const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
-(async () => {
+/** Lance chaque vérification (2e essai après une pause, lecteurs neufs) ; rend le code de sortie (0 si tout va bien). */
+async function lancer(verifications, { attendre = () => pause(PAUSE_AVANT_NOUVEL_ESSAI_MS), lecteursNeufs = creerLecteurs, ecrire = console.log } = {}) {
   let echecs = 0;
-  for (const [nom, verifier] of VERIFICATIONS) {
+  for (const [nom, verifier] of verifications) {
     try {
-      console.log(`OK     ${nom} : ${await verifier()}`);
+      ecrire(`OK     ${nom} : ${await verifier()}`);
     } catch (premiere) {
-      await pause(PAUSE_AVANT_NOUVEL_ESSAI_MS);
+      await attendre();
+      lecteursNeufs(); // caches vides : le 2e essai relit vraiment les sites
       try {
-        console.log(`OK     ${nom} : ${await verifier()} (2e essai ; 1er : ${premiere.message})`);
+        ecrire(`OK     ${nom} : ${await verifier()} (2e essai ; 1er : ${premiere.message})`);
       } catch (erreur) {
         echecs++;
-        console.log(`ÉCHEC  ${nom} : ${erreur.message}`);
+        ecrire(`ÉCHEC  ${nom} : ${erreur.message}`);
       }
     }
   }
-  console.log(echecs === 0 ? "\nToutes les sources répondent comme prévu." : `\n${echecs} source(s) à vérifier : l'appli risque d'afficher « indisponible ».`);
-  process.exitCode = echecs === 0 ? 0 : 1;
-})();
+  ecrire(echecs === 0 ? "\nToutes les sources répondent comme prévu." : `\n${echecs} source(s) à vérifier : l'appli risque d'afficher « indisponible ».`);
+  return echecs === 0 ? 0 : 1;
+}
+
+// Lancée par « node outils/sonde.js » (workflow sonde.yml) ; chargée par les tests sans rien lire sur Internet.
+if (require.main === module) {
+  lancer(VERIFICATIONS).then((code) => {
+    process.exitCode = code;
+  });
+}
+
+module.exports = { lancer, joueursAttendus };

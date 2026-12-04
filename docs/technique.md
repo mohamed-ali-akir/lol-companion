@@ -53,7 +53,7 @@ cache de 3 h, 20 s d'attente au plus, réponse de 16 Mo au plus, messages d'erre
   pour les objets 1 à 3 et une paire de bottes. (Le set Rank 1 ne passe plus par OP.GG depuis le 17/10/2026 : il
   lit la page Lolalytics du champion avec le filtre `tier=1trick`, même format que le build classique.) ;
 - `lolalytics.js` lit la page publique du build : `GET https://lolalytics.com/lol/<champion>/build/?lane=<voie>`
-  (ARAM / URF : `/aram/build/?tier=all`). C'est la seule source trouvée avec les objets **emplacement par emplacement**
+  (ARAM : `/aram/build/`, URF : `/urf/build/`, avec `?tier=all`). C'est la seule source trouvée avec les objets **emplacement par emplacement**
   (recherche du 02/10/2026 : u.gg et dpm.lol n'ont pas d'accès prévu pour les applis non plus). Lolalytics n'a pas
   d'API pour ces données : l'appli lit la page comme un navigateur, en se présentant honnêtement
   (`User-Agent: LoLCompanion/1.0`), et au plus une fois par champion / voie / mode toutes les 3 h. Son `robots.txt`

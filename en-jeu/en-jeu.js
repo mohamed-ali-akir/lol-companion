@@ -12,12 +12,12 @@
  */
 const path = require("path");
 const augments = require("./augments.js");
-const { lireObjets } = require("../lol/build.js"); // objets du client (noms des objets prismatiques, en Arena)
+// lireObjets : objets du client (noms des objets prismatiques, en Arena) ; lirePartie : partie en cours (phases).
+const { lireObjets, lirePartie } = require("../lol/build.js");
 const { creerLecteurEcran } = require("./ocr.js");
 const jeu = require("./jeu.js");
 const { creerSuiviSorts } = require("./sorts.js");
 const { creerLecteurChat } = require("./pings.js");
-const { lirePartie } = require("../lol/build.js");
 
 /** Lecture d'écran possible sur ce système ? (OCR de Windows, ou Vision sur Mac ; rien sous Linux) */
 const lectureEcranPossible = (plateforme) => plateforme === "win32" || plateforme === "darwin";
@@ -32,7 +32,7 @@ const lectureEcranPossible = (plateforme) => plateforme === "win32" || plateform
  */
 function creerEnJeu({ electron, plateforme = process.platform, dossierAppli, stockage, obtenirAliasChampions, lecteurArammayhem, lecteurLolalytics, championPartie, noter, proteger, fabriques = {} }) {
   const { BrowserWindow, screen, systemPreferences } = electron;
-  const f = { lirePartie, lireAugmentsClient: augments.lireAugmentsClient, lireObjets, creerSuiviAugments: augments.creerSuiviAugments, creerSuiviSorts, creerLecteurEcran, ...fabriques };
+  const f = { lirePartie, lireAugmentsClient: augments.lireAugmentsClient, lireObjets, lireLangueJeu: augments.lireLangueJeu, creerSuiviAugments: augments.creerSuiviAugments, creerSuiviSorts, creerLecteurEcran, ...fabriques };
   let fenetre = null; // fenêtre transparente par-dessus le jeu
   const contenu = { augments: null, sorts: null }; // ce qu'elle affiche
   let lecteurEcran = null; // lecture d'écran (ocr.js), lancée seulement quand il faut lire l'écran
@@ -44,6 +44,10 @@ function creerEnJeu({ electron, plateforme = process.platform, dossierAppli, sto
   let modeAugments = null; // "mayhem" ou "arena" : la partie en cours (choisit la source des stats)
   let suiviAugments = null;
   let suiviSorts = null;
+  // Numéros du dernier changement de phase et du dernier panneau des sorts demandé (ré-audit, 04/12/2026) : une
+  // lecture lente (partie, alias des champions) ne doit pas relancer ou réafficher ce qu'un appel plus récent a arrêté.
+  let numeroPhase = 0;
+  let numeroSorts = 0;
 
   /** Écran du jeu (l'écran principal) : taille en pixels réels et échelle de Windows (100 %, 125 %...). */
   function ecranJeu() {
@@ -151,8 +155,10 @@ function creerEnJeu({ electron, plateforme = process.platform, dossierAppli, sto
 
   /** Panneau des sorts adverses (avec l'icône de chaque champion), ou rien (null). */
   async function afficherSorts(panneau) {
+    const numero = ++numeroSorts;
     if (panneau) {
       const ids = new Map([...(await obtenirAliasChampions())].map(([id, alias]) => [String(alias).toLowerCase(), id]));
+      if (numero !== numeroSorts) return; // panneau retiré (ou changé) pendant la lecture des alias
       panneau = panneau.map((a) => ({ ...a, championId: ids.get(String(a.alias).toLowerCase()) || null }));
     }
     contenu.sorts = panneau || null;
@@ -160,7 +166,7 @@ function creerEnJeu({ electron, plateforme = process.platform, dossierAppli, sto
   }
 
   async function obtenirLangueJeu() {
-    if (!langueJeu) langueJeu = await augments.lireLangueJeu(stockage().dossierJeu()).catch(() => "en_US");
+    if (!langueJeu) langueJeu = await f.lireLangueJeu(stockage().dossierJeu()).catch(() => "en_US");
     return langueJeu;
   }
 
@@ -250,29 +256,37 @@ function creerEnJeu({ electron, plateforme = process.platform, dossierAppli, sto
   }
 
   /** Augments : on lit l'écran seulement pendant une partie ARAM Mayhem ou Arena, et on arrête tout le reste du temps. */
-  async function surPhaseAugments(phase) {
+  async function surPhaseAugments(phase, numero) {
     if (!suiviAugments) return;
     if (phase !== "InProgress") return suiviAugments.arreter();
     const partie = await f.lirePartie(stockage().dossierJeu()).catch(() => null);
+    if (numero !== numeroPhase) return; // partie finie (ou phase changée) pendant la lecture : rien à démarrer
     modeAugments = augments.estArena(partie) ? "arena" : augments.estMayhem(partie) ? "mayhem" : null;
     if (!modeAugments) return suiviAugments.arreter();
     await obtenirLangueJeu();
+    if (numero !== numeroPhase) return;
     suiviAugments.demarrer();
   }
 
   /** Chronos des sorts : seulement pendant une partie sur la Faille. */
-  async function surPhaseSorts(phase) {
+  async function surPhaseSorts(phase, numero) {
     if (!suiviSorts) return;
     if (phase !== "InProgress") return suiviSorts.arreter();
     const partie = await f.lirePartie(stockage().dossierJeu()).catch(() => null);
-    if (jeu.estFaille(partie)) suiviSorts.demarrer();
-    else suiviSorts.arreter();
+    if (numero !== numeroPhase) return;
+    if (!jeu.estFaille(partie)) return suiviSorts.arreter();
+    // Les pings du chat sont lus par l'OCR dans la langue du jeu (« Saut éclair », « Barrière ») : sans elle, il
+    // restait en anglais sur la Faille (ré-audit, 04/12/2026), seuls les augments la lisaient.
+    if (lectureEcranPossible(plateforme)) await obtenirLangueJeu();
+    if (numero !== numeroPhase) return;
+    suiviSorts.demarrer();
   }
 
   /** Phase de jeu (client) : chaque fonction dans sa bulle, une erreur de l'une n'empêche pas l'autre. */
   function surPhase(phase) {
-    proteger("augments en jeu", () => surPhaseAugments(phase));
-    proteger("chronos des sorts", () => surPhaseSorts(phase));
+    const numero = ++numeroPhase;
+    proteger("augments en jeu", () => surPhaseAugments(phase, numero));
+    proteger("chronos des sorts", () => surPhaseSorts(phase, numero));
   }
 
   /** Le message vient-il de la fenêtre transparente du jeu ? (messages.js) */
