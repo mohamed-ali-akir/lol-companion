@@ -140,6 +140,7 @@ function brancherMessagesAppli() {
     config: () => ({
       dossierJeuParDefaut: DOSSIER_JEU_PAR_DEFAUT,
       plateforme: process.platform, // "win32" ou "darwin" (Mac) : la page adapte ses textes
+      emballee: app.isPackaged, // appli installée (et non lancée depuis le projet)
       autorisationEcran: enJeu.autorisationEcranMac(), // Mac : « Enregistrement de l'écran » donné ? (augments) ; null ailleurs
       lancement, // heure d'ouverture de l'appli (session "depuis l'ouverture")
     }),
