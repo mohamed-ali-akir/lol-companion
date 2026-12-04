@@ -90,7 +90,8 @@ function creerStockage({ dossier, plateforme = process.platform }) {
     const enregistre = lire().dossierJeu;
     // Un fichier de réglages abîmé peut donner un nombre ou une liste : rendu tel quel, il cassait chaque lecture
     // du lockfile (path.join).
-    return typeof enregistre === "string" && enregistre && !estCheminReseau(enregistre) ? enregistre : DOSSIER_JEU_PAR_DEFAUT;
+    // Repli selon la plateforme donnée au stockage, comme le message d'exemple (ré-audit, 04/12/2026).
+    return typeof enregistre === "string" && enregistre && !estCheminReseau(enregistre) ? enregistre : dossierJeuParDefaut(plateforme);
   }
 
   function enregistrerDossierJeu(dossierDuJeu) {
