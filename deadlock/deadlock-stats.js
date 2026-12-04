@@ -82,7 +82,8 @@ const badgeMinimal = (rang) => (Number.isInteger(rang) && rang > 0 && rang <= 11
 /** Type de partie lisible : « Street Brawl », « Classée », « Normale »... */
 function typePartie(gameMode, matchMode) {
   if (DEADLOCK.modesJeu[gameMode] === "street_brawl") return "Street Brawl";
-  return DEADLOCK.typesPartie[matchMode] || "Autre";
+  // Object.hasOwn : match_mode vient du site, « constructor » ne doit pas rendre la fonction héritée d'Object.
+  return Object.hasOwn(DEADLOCK.typesPartie, matchMode) ? DEADLOCK.typesPartie[matchMode] : "Autre";
 }
 
 /** Une ligne de l'historique de l'API -> partie, ou null si elle est inutilisable. */

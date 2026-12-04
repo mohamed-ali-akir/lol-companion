@@ -23,7 +23,8 @@ const URL_ARAMMAYHEM = "https://arammayhem.com";
 const RARETES = ["Prismatic", "Gold", "Silver"];
 // Notes du site, de la meilleure à la moins bonne (vues le 17/10/2026 : S+ S S- A+ A A- B+ B B- C D).
 const NOTES = ["S+", "S", "S-", "A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "D-"];
-const EXCEPTIONS_NOMS = { monkeyking: "wukong" };
+// Sans prototype : « constructor » ou « tostring » n'y trouvent pas une fonction héritée d'Object (ré-audit, 04/12/2026).
+const EXCEPTIONS_NOMS = Object.assign(Object.create(null), { monkeyking: "wukong" });
 
 class ErreurArammayhem extends Error {}
 
