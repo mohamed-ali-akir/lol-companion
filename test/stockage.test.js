@@ -46,6 +46,15 @@ test("fichier de réglages abîmé -> réglages par défaut, sans planter", () =
     fs.writeFileSync(path.join(dossier, "config.json"), JSON.stringify({ dossierJeu: abime }));
     assert.strictEqual(stockage.dossierJeu(), DOSSIER_JEU_PAR_DEFAUT, JSON.stringify(abime));
   }
+  // JSON valide mais pas un objet (« null », une liste, un nombre) : lu comme vide, au lieu d'un TypeError à chaque
+  // lecture d'un réglage (ré-audit, 04/12/2026).
+  for (const contenu of ["null", "[]", "42", '"texte"']) {
+    fs.writeFileSync(path.join(dossier, "config.json"), contenu);
+    assert.strictEqual(stockage.dossierJeu(), DOSSIER_JEU_PAR_DEFAUT, contenu);
+    assert.strictEqual(stockage.nettoyerAnciensReglages(), false, contenu);
+    stockage.enregistrerDossierJeu("D:\\LoL");
+    assert.strictEqual(stockage.dossierJeu(), "D:\\LoL", contenu);
+  }
 });
 
 test("l'ancienne clé API est effacée du disque, les autres réglages sont gardés", () => {

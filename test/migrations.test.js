@@ -105,6 +105,14 @@ test("config.json abîmé : lu comme vide, l'appli continue (fichiers.js le sign
   fs.writeFileSync(path.join(dossier, "config.json"), "{ pas du json");
   assert.strictEqual(M.migrerDonnees({ dossier }).etat, "a-jour");
   assert.strictEqual(lire(dossier, "config.json").versionDonnees, 1);
+  // JSON valide mais pas un objet : lu comme vide aussi (avant : « null » finissait en état « erreur », version jamais
+  // notée ; ré-audit, 04/12/2026).
+  for (const contenu of ["null", "[]", "7"]) {
+    const autre = nouveauDossier();
+    fs.writeFileSync(path.join(autre, "config.json"), contenu);
+    assert.strictEqual(M.migrerDonnees({ dossier: autre }).etat, "a-jour", contenu);
+    assert.deepStrictEqual(lire(autre, "config.json"), { versionDonnees: 1 }, contenu);
+  }
 });
 
 test("chaque fichier JSON que l'appli écrit dans ses données est dans la copie de sécurité", () => {

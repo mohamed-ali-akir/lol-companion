@@ -67,6 +67,8 @@ test("partie : victoire = équipe gagnante, type de partie, dates en millisecond
   assert.strictEqual(S.partieDepuisApi({ ...PARTIE_API, game_mode: 4 }).type, "Street Brawl");
   assert.strictEqual(S.partieDepuisApi({ ...PARTIE_API, match_mode: 4 }).type, "Classée");
   assert.strictEqual(S.partieDepuisApi({ ...PARTIE_API, match_mode: 99 }).type, "Autre");
+  // Valeur venue du site : un nom hérité d'Object (« constructor ») n'est pas un type de partie (ré-audit, 04/12/2026).
+  for (const mode of ["constructor", "toString", "__proto__"]) assert.strictEqual(S.typePartie(1, mode), "Autre", mode);
   assert.strictEqual(S.partieDepuisApi({ ...PARTIE_API, abandoned_time_s: 300 }).abandon, true);
   assert.strictEqual(S.partieDepuisApi({ ...PARTIE_API, player_kills: -1 }).eliminations, null);
   for (const abime of [null, {}, { ...PARTIE_API, match_id: "x" }, { ...PARTIE_API, hero_id: 1.5 }, { ...PARTIE_API, start_time: null }]) {

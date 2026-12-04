@@ -175,6 +175,15 @@ test("lecteur : icônes des héros (site d'images seulement, en octets, gardées
   await assert.rejects(vide.icones(), /aucune icône/);
 });
 
+test("lecteur : une entrée vide (null) dans la liste des héros est sautée, pas une erreur (ré-audit, 04/12/2026)", async () => {
+  const iconeNormale = ecrirePngGris({ largeur: 128, hauteur: 128, pixels: Buffer.alloc(128 * 128) });
+  const herosBrut = [null, 7, { id: 1, images: { icon_image_small: "https://assets-bucket.deadlock-api.com/a.png" } }];
+  const appeler = async (adresse) =>
+    new URL(adresse).pathname === "/v1/assets/heroes" ? new Response(JSON.stringify(herosBrut)) : new Response(iconeNormale);
+  const l = A.creerLecteurDeadlock({ appeler, maintenant: () => MAINTENANT });
+  assert.deepStrictEqual((await l.icones()).map((i) => i.id), [1]);
+});
+
 // --- deadlock.json ---------------------------------------------------------------------------------
 
 test("deadlock.json : sessions et parties envoyées, lecture tolérante, sessions trop courtes ignorées", () => {

@@ -38,6 +38,9 @@ test("noms Lolalytics : alias du client en minuscules, sauf MonkeyKing -> wukong
   assert.strictEqual(L.nomLolalytics("KSante"), "ksante");
   assert.strictEqual(L.nomLolalytics("MonkeyKing"), "wukong");
   assert.strictEqual(L.nomLolalytics(undefined), "");
+  // Un nom hérité d'Object ne renvoie pas une fonction à la place du nom (ré-audit, 04/12/2026).
+  assert.strictEqual(L.nomLolalytics("constructor"), "constructor");
+  assert.strictEqual(L.nomLolalytics("toString"), "tostring");
 });
 
 test("adresses : voie du joueur en Faille, tous les rangs en ARAM / URF", () => {

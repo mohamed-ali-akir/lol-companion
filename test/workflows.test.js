@@ -135,3 +135,50 @@ test("build local : version suivante + « -local.N » (jamais le numéro d'une v
   assert.strictEqual(versionSuivante("1.4.9"), "1.4.10");
   assert.strictEqual(versionSuivante("2.0.0-local.3"), "2.0.1");
 });
+
+// --- Ré-audit (04/12/2026) --------------------------------------------------------------------------------
+
+test("build local : electron-builder lancé par Node, sans shell (pas d'avertissement DEP0190, rien d'interprété)", () => {
+  const { commandeBuild } = require("../outils/build-local.js");
+  const c = commandeBuild("1.4.1-local.2");
+  assert.strictEqual(c.fichier, process.execPath, "Node lui-même, jamais npx.cmd par cmd.exe");
+  assert.strictEqual(c.args[0], require.resolve("electron-builder/cli.js"), "le script de la CLI d'electron-builder");
+  assert.deepStrictEqual(c.args.slice(1), ["--publish", "never", "-c.extraMetadata.version=1.4.1-local.2"]);
+  assert.ok(!c.options.shell, "pas de shell : shell: true avec une liste d'arguments est déprécié (DEP0190)");
+  assert.strictEqual(c.options.cwd, RACINE);
+});
+
+test("build local : numéro du build suivant, et un fichier dist/numero-local.txt abîmé repart à 1", () => {
+  const { numeroSuivant } = require("../outils/build-local.js");
+  assert.strictEqual(numeroSuivant("1.4.0 3", "1.4.0"), 4);
+  assert.strictEqual(numeroSuivant("1.3.9 3", "1.4.0"), 1, "autre version : on repart à 1");
+  for (const abime of ["", "1.4.0", "1.4.0 x", "1.4.0 -2", "1.4.0 2.5", null]) {
+    assert.strictEqual(numeroSuivant(abime, "1.4.0"), 1, `« ${abime} »`);
+  }
+});
+
+test("reparer-electron.ps1 : chaque commande npm, npx ou tar est suivie d'un contrôle de $LASTEXITCODE", () => {
+  // En PowerShell, $ErrorActionPreference = 'Stop' n'arrête pas le script quand un programme externe échoue :
+  // sans contrôle, « npm test » en échec finissait quand même par « Termine. Lance maintenant : npm start ».
+  const lignes = fs.readFileSync(path.join(RACINE, "outils", "reparer-electron.ps1"), "utf8").split(/\r?\n/);
+  const commandes = lignes.map((l, i) => [l.trim(), i]).filter(([l]) => /^(npm|npx|tar) /.test(l));
+  assert.ok(commandes.length >= 4, "npm install-scripts, npm rebuild, npx electron, npm test, tar");
+  for (const [commande, i] of commandes) {
+    assert.match(lignes[i + 1] || "", /\$LASTEXITCODE -ne 0/, `« ${commande} » sans contrôle du code de sortie`);
+  }
+});
+
+test("package.json : chaque override est une version exacte, celle du package-lock.json", () => {
+  const paquet = JSON.parse(fs.readFileSync(path.join(RACINE, "package.json"), "utf8"));
+  const verrou = JSON.parse(fs.readFileSync(path.join(RACINE, "package-lock.json"), "utf8"));
+  const entrees = Object.entries(paquet.overrides || {});
+  assert.ok(entrees.length > 0);
+  for (const [cle, version] of entrees) {
+    assert.match(version, /^\d+\.\d+\.\d+$/, `${cle} : version exacte attendue (pas de plage « ^ » ou « ~ »)`);
+    const nom = cle.replace(/@[^@/]*$/, "") || cle; // « minimatch@9 » -> « minimatch »
+    const installees = Object.entries(verrou.packages)
+      .filter(([chemin]) => chemin.endsWith(`node_modules/${nom}`))
+      .map(([, p]) => p.version);
+    assert.ok(installees.includes(version), `${cle} : ${version} absente du package-lock.json (${installees.join(", ")})`);
+  }
+});
