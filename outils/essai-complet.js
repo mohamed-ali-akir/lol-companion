@@ -247,6 +247,16 @@ const ATTENDU_DEADLOCK = {
   deadlockbuild: ["Build Infernus", "Début de partie", "Extended Magazine", "Toxic Bullets", "Plus dur contre", "Seven"],
 };
 
+// Erreurs de la page principale, écoutées dès sa création : posé après l'attente de 9 s, l'écouteur ratait
+// les erreurs du chargement (ré-audit, 04/12/2026).
+app.on("web-contents-created", (_evenement, contenu) => {
+  contenu.on("console-message", (...args) => {
+    if (!contenu.getURL().endsWith("/src/index.html")) return; // la petite fenêtre du jeu est à part
+    const details = args[1] && typeof args[1] === "object" ? args[1] : { level: args[1], message: args[2] };
+    if (details.level === "error" || details.level === 3) problemes.push(`page : ${details.message}`);
+  });
+});
+
 app.setPath("userData", preparer());
 app.setVersion(require(path.join(PROJET, "package.json")).version); // sinon Electron lancé sur ce script donne SA version
 require(path.join(PROJET, "main.js"));
@@ -259,10 +269,6 @@ require(path.join(PROJET, "main.js"));
   // Fenêtre principale : celle de src/index.html (son titre change en mode Deadlock ; la petite fenêtre du jeu est à part).
   const fenetre = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().endsWith("/src/index.html"));
   if (!fenetre) throw new Error("fenêtre principale introuvable");
-  fenetre.webContents.on("console-message", (...args) => {
-    const details = args[1] && typeof args[1] === "object" ? args[1] : { level: args[1], message: args[2] };
-    if (details.level === "error" || details.level === 3) problemes.push(`page : ${details.message}`);
-  });
   fenetre.setSize(900, 950);
   // Page vraiment prête (scripts chargés, compte affiché) : une attente fixe ne suffisait pas toujours sur un PC chargé
   // (« Script failed to execute » une fois sur cinq, 19/10/2026).
