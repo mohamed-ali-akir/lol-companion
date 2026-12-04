@@ -87,7 +87,6 @@ h2 {
 
 input[type="number"],
 input[type="search"],
-input[type="password"],
 input[type="text"],
 select {
   background: var(--bg);
@@ -102,7 +101,6 @@ select {
 
 input[type="number"]:focus,
 input[type="search"]:focus,
-input[type="password"]:focus,
 input[type="text"]:focus,
 select:focus {
   outline: none;
@@ -129,10 +127,6 @@ select:focus {
   width: 18px;
   height: 18px;
   margin-top: 2px;
-}
-
-.check small {
-  color: var(--text-muted);
 }
 
 /* Résultats */
@@ -397,11 +391,6 @@ button:disabled {
 
 .parametres h2 + h3 {
   margin-top: 0;
-}
-
-.parametres h3 small {
-  color: var(--text-muted);
-  font-weight: 400;
 }
 
 
@@ -1078,10 +1067,6 @@ th[aria-sort="descending"] .tri::after { content: " ▼"; }
   margin-top: 4px;
 }
 
-.reglages-session .field {
-  max-width: 320px;
-}
-
 .ligne-reglage {
   align-items: center;
   color: var(--text);
@@ -1210,8 +1195,7 @@ th[aria-sort="descending"] .tri::after { content: " ▼"; }
   font-size: 0.9rem;
 }
 
-.ligne-selection input,
-.ligne-selection select {
+.ligne-selection input {
   font-size: 0.9rem;
   min-width: 0;
   padding: 6px;
