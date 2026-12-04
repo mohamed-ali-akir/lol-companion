@@ -117,13 +117,6 @@ function creerStatsBuild({ dossierJeu, lecteurOpgg, lecteurLolalytics, client = 
     return objetsClient;
   }
 
-  /**
-   * Ce qu'il faut pour lire les stats d'un champion : { alias, role, mode, modeJeu }.
-   * mode : "ranked" / "aram" imposé (consultation de l'onglet Build). Sinon (build automatique), TOUJOURS les stats
-   * de la Faille, quel que soit le mode de la partie. modeJeu : le vrai mode de la partie (« aram »...), pour les sorts.
-   * Sans rôle (partie sans rôles, ARAM), on prend le rôle principal du champion : celui des recommandations de Riot,
-   * sinon celui de Lolalytics (19/10/2026 : Riot répond « NONE » pour tous les champions), sinon le Milieu.
-   */
   /** Rôle principal d'un champion : recommandations de Riot, sinon Lolalytics, sinon le Milieu. */
   async function rolePrincipal(dossier, championId, alias) {
     const pages = await client.lireRecommandations(dossier, championId, null).catch(() => []);
@@ -132,6 +125,13 @@ function creerStatsBuild({ dossierJeu, lecteurOpgg, lecteurLolalytics, client = 
     return role || "middle";
   }
 
+  /**
+   * Ce qu'il faut pour lire les stats d'un champion : { alias, role, mode, modeJeu }.
+   * mode : "ranked" / "aram" imposé (consultation de l'onglet Build). Sinon (build automatique), TOUJOURS les stats
+   * de la Faille, quel que soit le mode de la partie. modeJeu : le vrai mode de la partie (« aram »...), pour les sorts.
+   * Sans rôle (partie sans rôles, ARAM), on prend le rôle principal du champion : celui des recommandations de Riot,
+   * sinon celui de Lolalytics (19/10/2026 : Riot répond « NONE » pour tous les champions), sinon le Milieu.
+   */
   async function contexteBuild({ championId, role, mode }) {
     const dossier = dossierJeu();
     const partie = mode ? null : await client.lirePartie(dossier).catch(() => null);

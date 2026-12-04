@@ -2,7 +2,7 @@
  * Mode Deadlock, onglet Accueil (27/10/2026)
  * ------------------------------------------
  * Ton compte Steam (trouvé sur ce PC), ton temps de jeu (mesuré par l'appli), tes dernières parties (deadlock-api.com)
- (envoyées automatiquement au site par main.js). Tout vient de main.js (deadlock.js) par window.appli : la page ne lit rien
+ * (envoyées automatiquement au site par main.js). Tout vient de main.js (deadlock.js) par window.appli : la page ne lit rien
  * elle-même. Ce fichier tient aussi l'état du jeu (lancé ou fermé), dont dépend le passage automatique en mode Deadlock.
  * Bouton « Détail » de chaque partie (31/10/2026, idée reprise de Statlocker) : les 12 joueurs, leurs chiffres et leurs objets.
  */
@@ -30,7 +30,6 @@ function afficherEtatDeadlock(etat) {
   $("deadlockTempsJour").textContent = texteDureeMs(t.aujourdhui);
   $("deadlockTempsSemaine").textContent = texteDureeMs(t.septJours);
   $("deadlockTempsTotal").textContent = texteDureeMs(t.total);
-
 
   if (etat.lance && !avant.lance) changerDeJeu("deadlock"); // le jeu vient d'être lancé : l'appli passe en mode Deadlock
   surEtatDirect(etat); // onglet En partie : partie détectée (deadlock-direct.js)

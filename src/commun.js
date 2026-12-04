@@ -33,7 +33,6 @@ const heure = () => new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", mi
 const formatDateHeure = (date) =>
   new Date(date).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
-/** Affiche un message d'état ("info", "ok" ou "erreur") dans un bloc .etat. */
 /**
  * Largeur utile à l'intérieur d'une carte, en pixels (même quand l'onglet est caché) :
  * les graphiques SVG sont dessinés à cette taille, pour que leurs textes gardent une taille lisible
@@ -48,6 +47,7 @@ function largeurDansCarte() {
   return Math.round(barre.clientWidth - bords);
 }
 
+/** Affiche un message d'état ("info", "ok" ou "erreur") dans un bloc .etat. */
 function afficherEtat(id, message, type = "info") {
   const bloc = $(id);
   bloc.textContent = message;

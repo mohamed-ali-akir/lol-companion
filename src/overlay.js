@@ -3,7 +3,7 @@
  * -----------------------------------------------
  * Reçoit de main.js les étiquettes à afficher sous chaque carte : { echelle, liste: [{ x, y, texte, detail, source, meilleur }] }.
  * x et y sont en pixels réels de l'écran ; on les divise par l'échelle de Windows (125 %, 150 %...) pour la page.
- * Cette fenêtre laisse passer les clics : on ne peut pas cliquer dessus, elle ne fait qu'afficher.
+ * Cette fenêtre laisse passer les clics au jeu, sauf sur le panneau des sorts (clic sur un sort, poignée à glisser).
  */
 
 function afficherEtiquettes(info) {

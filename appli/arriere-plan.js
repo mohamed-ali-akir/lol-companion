@@ -6,7 +6,7 @@
  *  - fermer la fenêtre : la cacher (l'appli continue de surveiller le client) ou quitter ;
  *  - lancement au démarrage de Windows : quoi passer à app.setLoginItemSettings ;
  *  - démarrage "réduit" : l'appli a-t-elle été lancée avec --reduit ?
- *  - League détecté : ouvrir la fenêtre, ou notification « LoL Companion est prêt » (quand, et quel texte) ;
+ *  - League détecté : notification « LoL Companion est prêt » (quand, et quel texte) ;
  *  - le menu de l'icône (Ouvrir, Acceptation auto, Quitter) ;
  *  - sur Mac, le menu de l'appli en haut de l'écran (sans lui, pas de Cmd+C / Cmd+V / Cmd+Q).
  */
