@@ -105,7 +105,8 @@ version et version Mac : [docs/installation.md](docs/installation.md).
 ## Tests
 
 ```bash
-npm test        # 624 tests node:test (dont 2 seulement sur Mac), sans lancer Electron
+npm test        # 643 tests node:test (dont 2 seulement sur Mac), sans lancer Electron
+npm run typecheck # vérification des types (checkJs + JSDoc, sans TypeScript dans le code ; lancée aussi par npm test)
 npm run essai   # la vraie appli sur un faux client League, chaque onglet ouvert, aucune erreur tolérée
 npm run sonde   # les vrais Lolalytics, OP.GG, arammayhem.com et deadlock-api.com répondent-ils comme prévu ?
 ```
