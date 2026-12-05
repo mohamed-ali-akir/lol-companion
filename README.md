@@ -27,7 +27,7 @@ héros du moment et leurs builds.
 > officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are
 > trademarks or registered trademarks of Riot Games, Inc.
 
-**[⬇ Télécharger la dernière version](https://github.com/mohamed-ali-akir/lol-companion/releases/latest)**
+**[⬇ Télécharger la dernière version](https://github.com/mohamed-ali-akir/lol-companion/releases/latest)** ![Téléchargements de la dernière version](https://img.shields.io/github/downloads/mohamed-ali-akir/lol-companion/latest/total)
 (`LoL-Companion-Setup-x.y.z.exe`) · les versions suivantes s'installent toutes seules. · [Nouveautés de chaque version](CHANGELOG.md)
 
 ![Accueil : bilan de session et résumé](docs/captures/accueil.png)
@@ -85,8 +85,8 @@ Une capture de chaque onglet et le détail de chaque fonction : [docs/fonctionna
 ## Installer et démarrer
 
 **Pour utiliser l'appli** : télécharge `LoL-Companion-Setup-x.y.z.exe` sur la page
-[Releases](https://github.com/mohamed-ali-akir/lol-companion/releases/latest) et lance-le. Windows affiche « Windows a
-protégé votre ordinateur » (l'appli n'est pas signée) : « Informations complémentaires » puis « Exécuter quand même ».
+[Releases](https://github.com/mohamed-ali-akir/lol-companion/releases/latest) et lance-le. Windows peut afficher une alerte
+SmartScreen (l'appli n'est pas signée) : voir [ci-dessous](#alerte-smartscreen--pourquoi-et-comment-continuer).
 Les versions suivantes arrivent toutes seules. Mac (bêta) : voir la [section Mac](docs/installation.md#sur-mac-bêta-pas-encore-testée).
 
 **Pour travailler sur le code** : [Node.js](https://nodejs.org) 24 ou plus, et League of Legends installé sur le même PC.
@@ -101,6 +101,17 @@ npm start
 Lance le client League et connecte-toi : l'appli récupère tout automatiquement. Le jeu est installé ailleurs que
 `C:\Riot Games\League of Legends` ? Change le dossier dans **Paramètres**. Commandes, dépannage, publication d'une
 version et version Mac : [docs/installation.md](docs/installation.md).
+
+### Alerte SmartScreen : pourquoi et comment continuer
+
+L'installateur Windows n'est **pas signé** : une signature de code coûte un certificat payant, et sans elle Windows
+SmartScreen affiche « Windows a protégé votre ordinateur » pour tout fichier peu téléchargé. Ce n'est pas un signe
+de fichier modifié : tu peux vérifier que le `.exe` vient bien de la page Releases de ce dépôt (publié par la CI,
+voir [Sécurité](#sécurité)). Pour continuer : « Informations complémentaires » puis « Exécuter quand même ».
+
+Piste pour supprimer l'alerte : la [SignPath Foundation](https://signpath.org/) offre la signature de code gratuite
+aux projets libres. Elle n'est **pas activée** : aucune demande n'est faite et le workflow de publication ne change
+pas. Elle figure comme constat ouvert dans l'[audit OWASP](docs/OWASP.md#constats-ouverts-et-pistes).
 
 ## Tests
 
