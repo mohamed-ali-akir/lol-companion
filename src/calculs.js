@@ -695,7 +695,7 @@ function debutDuJour(maintenant) {
 
 /**
  * Parties de la session, de la plus ancienne à la plus récente.
-Parties commencées depuis minuit. Si tu jouais déjà avant minuit sans vraie pause (moins de 45 min
+ * Parties commencées depuis minuit. Si tu jouais déjà avant minuit sans vraie pause (moins de 45 min
  * entre deux parties), ces parties-là font partie de la même session.
  */
 function partiesDeSession(parties, { maintenant = Date.now() } = {}) {
