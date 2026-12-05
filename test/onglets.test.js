@@ -168,6 +168,39 @@ test("Héros : deux lectures en même temps (niveau changé deux fois) -> la der
   assert.deepStrictEqual(noms(), ["récent"], "la réponse la plus ancienne arrivée en retard est ignorée");
 });
 
+test("Héros : deux lectures « depuis la mise à jour » en même temps -> la dernière demandée gagne, même si l'ancienne répond après", async () => {
+  const attentes = [differee(), differee()];
+  const file = [...attentes];
+  const c = charger(["onglets/onglets.js", "onglets/deadlock-accueil.js", "onglets/deadlock-heros.js"], {
+    appli: {
+      lireHerosDeadlock: async () => ({ ok: false, erreur: "sans objet" }),
+      lirePatchDeadlock: () => file.shift().promesse,
+    },
+  });
+  const patch = (nom) => ({
+    ok: true,
+    date: Date.UTC(2026, 10, 20, 12),
+    heros: { montent: [{ nom, avant: 0.5, apres: 0.52, ecart: 0.02 }], baissent: [] },
+    objets: { montent: [], baissent: [] },
+  });
+  const noms = () => {
+    const trouves = [];
+    const parcourir = (n) => {
+      if (n.nom === "strong") trouves.push(n.textContent);
+      (n.enfants || []).forEach(parcourir);
+    };
+    parcourir(c.elements.get("deadlockPatch"));
+    return trouves;
+  };
+  const premiere = executer(c, "chargerPatchDeadlock()"); // ancienne demande
+  const seconde = executer(c, "chargerPatchDeadlock()"); // demande suivante
+  attentes[1].ok(patch("récent"));
+  await seconde;
+  attentes[0].ok(patch("ancien"));
+  await premiere;
+  assert.deepStrictEqual(noms(), ["récent"], "la réponse la plus ancienne arrivée en retard est ignorée");
+});
+
 // --- Accueil : bilan de session ---------------------------------------------------------------------
 
 const unePartie = (id, finiIlYaMin, victoire) => ({
