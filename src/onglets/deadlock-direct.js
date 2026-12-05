@@ -15,7 +15,8 @@
 const ENNEMIS_MAX = 6;
 let herosDirectLus = null; // [{ id, nom }] (liste du choix des héros), null : pas encore lue
 let ennemisDirect = []; // numéros des héros adverses choisis ou détectés
-let partieDirectVue = null; // numéro de la dernière partie détectée (pour n'ouvrir l'onglet qu'une fois par partie)
+let partieDirectVue = null; // dernière partie détectée (pour n'ouvrir l'onglet qu'une fois par partie)
+let cleDirecteVue = null; // identité exacte de cet état : change aussi quand l'écran trouve un ennemi de plus
 let demandeConseils = 0; // numéro de la dernière demande : une réponse plus ancienne arrivée après est ignorée
 
 /** Texte du haut : partie détectée, ou ce qu'il faut faire. */
@@ -140,11 +141,25 @@ function tonHerosParmi(allies) {
   return null;
 }
 
+/**
+ * Est-ce la même partie que la précédente ? Avec le site : même numéro. Repérée sur l'écran (pas de numéro) : 2 ennemis
+ * en commun au moins, comme dans deadlock.js, car la liste des ennemis ne fait que grandir d'une analyse à l'autre.
+ */
+function memePartieDirect(vue, p) {
+  if (!vue || !p) return false;
+  if (vue.matchId || p.matchId) return vue.matchId === p.matchId;
+  return p.ennemis.filter((id) => vue.ennemis.includes(id)).length >= 2;
+}
+
 async function surEtatDirect(etat) {
   const p = etat.partie;
   const cle = p ? p.matchId || `ecran:${p.ennemis.join(",")}` : null; // une partie de l'écran n'a pas de numéro
-  if (p && cle !== partieDirectVue) {
-    partieDirectVue = cle;
+  if (p && cle !== cleDirecteVue) {
+    // L'onglet ne s'ouvre que pour une NOUVELLE partie : un ennemi de plus trouvé sur l'écran met la liste et les conseils
+    // à jour sans changer d'onglet sous tes doigts (il se rouvrait avant toutes les 30 s pendant la phase de repérage).
+    const nouvelle = !memePartieDirect(partieDirectVue, p);
+    cleDirecteVue = cle;
+    partieDirectVue = p;
     ennemisDirect = p.ennemis.slice(0, ENNEMIS_MAX);
     if (await remplirDirect()) {
       const heroId = p.heroId || tonHerosParmi(p.allies || []);
@@ -152,7 +167,7 @@ async function surEtatDirect(etat) {
       ennemisDirect = ennemisDirect.filter((id) => id !== Number($("deadlockDirectHeros").value));
       dessinerChoixEnnemis();
     }
-    if (jeuAffiche() === "deadlock") activerOnglet("deadlockdirect");
+    if (nouvelle && jeuAffiche() === "deadlock") activerOnglet("deadlockdirect");
     else conseillerDirect();
   }
   statutDirect();

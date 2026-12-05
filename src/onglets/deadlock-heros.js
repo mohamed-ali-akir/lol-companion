@@ -10,6 +10,8 @@
  */
 
 let herosDeadlockLu = 0; // heure de la dernière lecture réussie (0 : à relire)
+let demandeHeros = 0; // numéro de la dernière lecture demandée : une réponse plus ancienne arrivée après est ignorée
+let demandePatch = 0; // idem pour « depuis la mise à jour »
 
 /** Remplit le choix du niveau (rangs de l'API, du plus bas au plus haut), une seule fois. */
 function remplirRangsDeadlock(rangs, rang) {
@@ -68,8 +70,10 @@ function colonneEvolution(titre, changements) {
 
 /** Lit et affiche les gagnants et perdants de la dernière mise à jour. */
 async function chargerPatchDeadlock() {
+  const numero = ++demandePatch;
   afficherEtat("etatDeadlockPatch", "Chargement…", "info");
   const r = await window.appli.lirePatchDeadlock();
+  if (numero !== demandePatch) return;
   if (!r.ok) {
     afficherEtat("etatDeadlockPatch", r.erreur, "erreur");
     $("deadlockPatch").hidden = true;
@@ -96,8 +100,10 @@ async function chargerPatchDeadlock() {
 async function chargerHerosDeadlock({ forcer = false } = {}) {
   if (!forcer && Date.now() - herosDeadlockLu < RELECTURE_DEADLOCK_MS) return;
   herosDeadlockLu = Date.now();
+  const numero = ++demandeHeros;
   afficherEtat("etatDeadlockHeros", "Chargement…", "info");
   const r = await window.appli.lireHerosDeadlock();
+  if (numero !== demandeHeros) return; // le niveau a changé entre-temps : une lecture plus récente est en route ou affichée
   if (!r.ok) {
     herosDeadlockLu = 0;
     afficherEtat("etatDeadlockHeros", r.erreur, "erreur");

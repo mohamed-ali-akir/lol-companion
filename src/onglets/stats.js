@@ -250,6 +250,9 @@ async function importerHistorique() {
       "ok"
     );
     await chargerStats();
+  } catch (erreur) {
+    // Le pont a rejeté (main.js a planté, ou la page a perdu la liaison) : sans ceci, « Import en cours… » restait affiché.
+    afficherEtat("etatImport", `L'import a échoué : ${erreur && erreur.message ? erreur.message : "erreur inconnue"}`, "erreur");
   } finally {
     bouton.disabled = false;
   }
