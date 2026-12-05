@@ -90,27 +90,66 @@ test("audit-ia.yml : actions épinglées par SHA, checkout sans jeton gardé", s
   }
 });
 
-test("audit-ia.yml : l'agent ne fait que lire (Read, Grep, Glob, git diff, git log), avec plafonds", sauter, () => {
+/** Arguments d'une option à plusieurs valeurs entre guillemets (--disallowedTools "A,B" "C"). */
+function valeurs(args, option) {
+  const m = new RegExp(`${option}((?:\\s+"[^"]+")+)`).exec(args);
+  assert.ok(m, `${option} attendu`);
+  return [...m[1].matchAll(/"([^"]+)"/g)].flatMap((x) => x[1].split(",")).map((o) => o.trim());
+}
+
+test("audit-ia.yml : l'agent ne fait que lire (Read, Grep, Glob : ni Bash, ni git, ni gh), avec plafonds", sauter, () => {
   const w = lire();
-  const args = String(etapeRevue(w).with.claude_args);
-  const autorises = /--allowedTools\s+"([^"]+)"/.exec(args);
-  assert.ok(autorises, "--allowedTools attendu");
-  const outils = autorises[1].split(",").map((o) => o.trim());
-  assert.deepStrictEqual(outils.sort(), ["Bash(git diff:*)", "Bash(git log:*)", "Glob", "Grep", "Read"]);
-  const interdits = /--disallowedTools\s+"([^"]+)"/.exec(args);
-  assert.ok(interdits, "--disallowedTools attendu");
-  // « Bash » tout court ne peut pas être interdit : une interdiction l'emporte sur une autorisation, et git diff
-  // serait bloqué. Ce qui n'est pas autorisé est refusé par le mode dontAsk (l'action met « auto » par défaut, qui
-  // laisserait passer une commande jugée sûre par sa propre revue).
-  for (const outil of ["Edit", "Write", "NotebookEdit", "WebFetch", "WebSearch", "Bash(git push:*)", "Bash(gh:*)", "Bash(curl:*)"]) {
-    assert.ok(interdits[1].split(",").map((o) => o.trim()).includes(outil), `${outil} doit être interdit`);
+  const etape = etapeRevue(w);
+  const args = String(etape.with.claude_args);
+  // git diff --output=… écrit un fichier, git diff --no-index /proc/self/environ lit les jetons : aucun Bash.
+  assert.deepStrictEqual(valeurs(args, "--allowedTools").sort(), ["Glob", "Grep", "Read"]);
+  const interdits = valeurs(args, "--disallowedTools");
+  for (const outil of ["Bash", "Edit", "MultiEdit", "Write", "NotebookEdit", "WebFetch", "WebSearch", "Task"]) {
+    assert.ok(interdits.includes(outil), `${outil} doit être interdit`);
   }
+  // Les jetons restent dans l'environnement du processus de l'agent : /proc et /sys interdits (« // » = chemin absolu).
+  assert.ok(interdits.includes("Read(//proc/**)"), "Read(//proc/**) doit être interdit");
+  assert.ok(interdits.includes("Read(//sys/**)"), "Read(//sys/**) doit être interdit");
+  assert.doesNotMatch(args, /Bash\(/, "aucune règle Bash(...)");
+  // dontAsk : ce qui n'est pas autorisé est refusé (l'action met « auto » par défaut, qui laisserait passer une
+  // commande jugée sûre par sa propre revue).
   assert.match(args, /--permission-mode dontAsk/);
   assert.doesNotMatch(args, /bypassPermissions|dangerously|--permission-mode (auto|acceptEdits|default)/);
+  assert.strictEqual(String((etape.env || {}).CLAUDE_CODE_SUBPROCESS_ENV_SCRUB), "1");
   const tours = /--max-turns\s+(\d+)/.exec(args);
   assert.ok(tours && Number(tours[1]) > 0 && Number(tours[1]) <= 40, "--max-turns autour de 30");
   for (const [nom, job] of Object.entries(w.jobs)) {
     assert.ok(Number.isInteger(job["timeout-minutes"]) && job["timeout-minutes"] <= 30, `${nom} : timeout-minutes attendu`);
+  }
+});
+
+test("audit-ia.yml : diff et commits préparés par une étape shell, configuration d'agent de la PR retirée", sauter, () => {
+  const w = lire();
+  const etapes = Object.values(w.jobs).flatMap((job) => job.steps || []);
+  const indexRevue = etapes.indexOf(etapeRevue(w));
+  const prep = etapes.slice(0, indexRevue).find((e) => /pr\.diff/.test(String(e.run || "")));
+  assert.ok(prep, "étape qui prépare pr.diff avant l'action attendue");
+  const run = String(prep.run);
+  assert.match(run, /git diff --no-ext-diff --no-textconv[^\n]*> \.audit-ia\/pr\.diff/);
+  assert.match(run, /git log[^\n]*> \.audit-ia\/pr\.log/);
+  assert.match(run, /"\$BASE_SHA\.\.\.\$HEAD_SHA"/, "SHA passés par l'environnement");
+  assert.match(JSON.stringify(prep.env || {}), /pull_request\.base\.sha/);
+  // À toute profondeur : CLAUDE.md, AGENTS.md, .mcp.json, dossiers .claude, liens symboliques.
+  assert.ok(run.includes("find . \\( -name CLAUDE.md -o -name AGENTS.md -o -name .mcp.json \\) -not -path './.git/*' -delete"));
+  assert.ok(run.includes("find . -type d -name .claude -not -path './.git/*' -prune -exec rm -rf {} +"));
+  assert.ok(run.includes("find . -type l -not -path './.git/*' -delete"));
+  const prompt = String(etapeRevue(w).with.prompt);
+  assert.match(prompt, /\.audit-ia\/pr\.diff/);
+  assert.doesNotMatch(prompt, /git (diff|log) /, "le prompt ne doit pas proposer de commande git");
+});
+
+test("audit-ia.yml : aucun texte de la PR ni expression ${{ }} dans un bloc run:", sauter, () => {
+  const w = lire();
+  assert.doesNotMatch(texte(), /pull_request\.(title|body)|head_ref|head\.ref|head\.label/);
+  for (const [nom, job] of Object.entries(w.jobs)) {
+    for (const e of job.steps || []) {
+      if (e.run) assert.doesNotMatch(String(e.run), /\$\{\{/, `${nom} : ${e.name || e.id} passe ses valeurs par env`);
+    }
   }
 });
 
@@ -124,16 +163,100 @@ test("audit-ia.yml : le prompt prévient de l'injection, suit OWASP et croise do
   assert.match(prompt, /injection de prompt/i);
 });
 
-test("audit-ia.yml : un seul commentaire de synthèse, et le job échoue sur un constat critique", sauter, () => {
-  const w = lire();
-  const etapes = Object.values(w.jobs).flatMap((job) => job.steps || []);
-  const revue = etapeRevue(w);
-  assert.match(String(revue.with.claude_args), /--json-schema/);
+/** L'étape qui publie le commentaire. */
+function etapePublier(workflow) {
+  const etapes = Object.values(workflow.jobs).flatMap((job) => job.steps || []);
   const publier = etapes.find((e) => /gh api/.test(String(e.run || "")) && /comments/.test(String(e.run || "")));
   assert.ok(publier, "étape qui publie le commentaire attendue");
+  return publier;
+}
+
+test("audit-ia.yml : un seul commentaire de synthèse, refus des jetons, échec sur résultat invalide ou critique", sauter, () => {
+  const w = lire();
+  const schema = JSON.parse(/--json-schema\s+'([^']+)'/.exec(String(etapeRevue(w).with.claude_args))[1]);
+  assert.strictEqual(schema.additionalProperties, false, "schéma strict");
+  assert.deepStrictEqual([...schema.required].sort(), ["critical", "high", "low", "medium", "summary_markdown"]);
+  const publier = etapePublier(w);
+  const run = String(publier.run);
   // Le texte écrit par l'agent passe par une variable d'environnement, jamais collé dans le script (injection).
-  assert.doesNotMatch(String(publier.run), /\$\{\{[^}]*structured_output/);
+  assert.doesNotMatch(run, /\$\{\{/);
   assert.match(JSON.stringify(publier.env || {}), /structured_output/);
-  assert.match(String(publier.run), /audit-ia/, "marqueur pour retrouver et remplacer le commentaire");
-  assert.match(String(publier.run), /exit 1/, "échec sur constat critique");
+  assert.match(run, /<!-- audit-ia -->/, "marqueur pour retrouver et remplacer le commentaire");
+  assert.match(run, /\.summary_markdown/);
+  for (const motif of ["sk-ant-", "ghp_", "ghs_", "github_pat_"]) assert.ok(run.includes(motif), `refus de ${motif}`);
+  assert.match(run, /exit 1/, "échec sur constat critique");
+  assert.doesNotMatch(String(publier.if || ""), /always\(\)/);
+});
+
+// Exécute le vrai bloc run: avec un faux « gh » : textes piégés (backticks, apostrophes, $( ) publiés tels quels,
+// jamais exécutés ; résultat vide, invalide ou contenant un jeton => échec sans publication.
+const outilsShell = (() => {
+  if (process.platform === "win32") return false;
+  const { spawnSync } = require("child_process");
+  return ["bash", "jq"].every((o) => spawnSync("sh", ["-c", `command -v ${o}`]).status === 0);
+})();
+
+function publierAvec(resultat, commentairesExistants = "[]") {
+  const { spawnSync } = require("child_process");
+  const os = require("os");
+  const dossier = fs.mkdtempSync(path.join(os.tmpdir(), "audit-ia-"));
+  const journal = path.join(dossier, "journal");
+  const faux = path.join(dossier, "gh");
+  fs.writeFileSync(
+    faux,
+    `#!/usr/bin/env bash
+echo "gh $*" >> "${journal}"
+for a in "$@"; do [ "$prev" = "--input" ] && cat "$a" >> "${journal}.corps"; prev="$a"; done
+if [ "$2" = "--paginate" ]; then printf '%s' '${commentairesExistants}' | jq -r '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- audit-ia -->"))) | .id'; fi
+`,
+    { mode: 0o755 },
+  );
+  const sortie = spawnSync("bash", ["-c", String(etapePublier(lire()).run)], {
+    env: { PATH: `${dossier}:${process.env.PATH}`, RESULTAT: resultat, PR: "7", GITHUB_REPOSITORY: "a/b", TMPDIR: dossier },
+    encoding: "utf8",
+    cwd: dossier,
+  });
+  const lireSi = (f) => (fs.existsSync(f) ? fs.readFileSync(f, "utf8") : "");
+  const r = { code: sortie.status, appels: lireSi(journal), corps: lireSi(`${journal}.corps`), stderr: sortie.stderr, stdout: sortie.stdout, piege: fs.existsSync(path.join(dossier, "piege")) };
+  fs.rmSync(dossier, { recursive: true, force: true });
+  return r;
+}
+
+const sauterShell = { skip: (!yaml && "js-yaml absent") || (!outilsShell && "bash ou jq absent (ou Windows)") };
+
+test("audit-ia.yml (exécution) : texte piégé publié tel quel, jamais exécuté", sauterShell, () => {
+  const piege = "Rien à signaler `id` $(touch piege) `touch piege` l'apostrophe \"guillemets\" ${HOME}";
+  const r = publierAvec(JSON.stringify({ critical: 0, high: 1, medium: 0, low: 0, summary_markdown: piege }));
+  assert.strictEqual(r.code, 0, r.stderr);
+  assert.match(r.appels, /-X POST repos\/a\/b\/issues\/7\/comments/);
+  const corps = JSON.parse(r.corps).body;
+  assert.ok(corps.startsWith("<!-- audit-ia -->\n"));
+  assert.ok(corps.includes(piege), "texte publié à l'identique");
+  assert.strictEqual(r.piege, false, "rien n'a été exécuté");
+});
+
+test("audit-ia.yml (exécution) : commentaire existant mis à jour, constat critique => échec", sauterShell, () => {
+  const existants = JSON.stringify([{ id: 42, user: { login: "github-actions[bot]" }, body: "<!-- audit-ia -->\nancien" }]);
+  const r = publierAvec(JSON.stringify({ critical: 2, high: 0, medium: 0, low: 0, summary_markdown: "Deux failles" }), existants);
+  assert.strictEqual(r.code, 1);
+  assert.match(r.appels, /-X PATCH repos\/a\/b\/issues\/comments\/42/);
+  assert.doesNotMatch(r.appels, /-X POST/);
+});
+
+test("audit-ia.yml (exécution) : vide, invalide ou jeton dans le texte => échec sans publication", sauterShell, () => {
+  const cas = [
+    "",
+    "pas du json",
+    JSON.stringify({ critical: -1, high: 0, medium: 0, low: 0, summary_markdown: "x" }),
+    JSON.stringify({ critical: 0, high: 0, medium: 0, low: 0 }),
+    JSON.stringify({ critical: 0, high: 0, medium: 0, low: 0, summary_markdown: "" }),
+    ...["sk-ant-oat01-abc", "ghp_abc", "ghs_abc", "github_pat_abc"].map((j) =>
+      JSON.stringify({ critical: 0, high: 0, medium: 0, low: 0, summary_markdown: `fuite ${j}` }),
+    ),
+  ];
+  for (const resultat of cas) {
+    const r = publierAvec(resultat);
+    assert.notStrictEqual(r.code, 0, `doit échouer : ${resultat}`);
+    assert.doesNotMatch(r.appels, /-X (POST|PATCH)/, `rien publié : ${resultat}`);
+  }
 });
