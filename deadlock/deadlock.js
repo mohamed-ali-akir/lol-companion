@@ -215,6 +215,9 @@ function creerDeadlock({
       }
     }
     if (lance && !trouvee) trouvee = await partieSurEcran();
+    // Le jeu s'est fermé pendant la recherche (réponse du site, analyse de l'écran) : surFermeture a déjà tout remis
+    // à zéro, ce résultat est périmé. Sans cette garde, une « partie en cours » resterait affichée jeu fermé.
+    if (lance && !(suivi && suivi.etat().lance)) return partieDirect;
     const avant = partieDirect ? JSON.stringify(partieDirect) : null;
     partieDirect = trouvee;
     if ((trouvee ? JSON.stringify(trouvee) : null) !== avant) {
@@ -308,7 +311,9 @@ function creerDeadlock({
     minuterieDirect = setInterval(() => chercherPartie().catch(() => {}), intervalleDirectMs);
     if (minuterieDirect.unref) minuterieDirect.unref(); // ne garde pas Node ouvert à elle seule (tests)
     // Parties déjà dans le cache de Steam (jouées avant l'ouverture de l'appli) : envoyées tout de suite.
-    envoyerNouvellesParties().then((envoi) => (envoi && envoi.envoyees > 0 ? publier() : null), () => {});
+    envoyerNouvellesParties()
+      .then((envoi) => (envoi && envoi.envoyees > 0 ? publier() : null))
+      .catch(() => {}); // y compris un échec de publier() : rien ne doit remonter en rejet non attrapé
   }
 
   function arreter() {
