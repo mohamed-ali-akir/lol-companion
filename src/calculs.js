@@ -695,15 +695,13 @@ function debutDuJour(maintenant) {
 
 /**
  * Parties de la session, de la plus ancienne à la plus récente.
- *  - mode "ouverture" : parties terminées après l'ouverture de l'appli (lancement) ;
- *  - mode "aujourdhui" : parties commencées depuis minuit. Si tu jouais déjà avant minuit sans
- *    vraie pause (moins de 45 min entre deux parties), ces parties-là font partie de la même session.
+Parties commencées depuis minuit. Si tu jouais déjà avant minuit sans vraie pause (moins de 45 min
+ * entre deux parties), ces parties-là font partie de la même session.
  */
-function partiesDeSession(parties, { mode = "aujourdhui", lancement = null, maintenant = Date.now() } = {}) {
+function partiesDeSession(parties, { maintenant = Date.now() } = {}) {
   const valides = (Array.isArray(parties) ? parties : [])
     .filter((p) => p && Number.isFinite(p.date) && p.date <= maintenant)
     .sort((a, b) => a.date - b.date);
-  if (mode === "ouverture") return Number.isFinite(lancement) ? valides.filter((p) => finDePartie(p) >= lancement) : [];
 
   const minuit = debutDuJour(maintenant);
   let debut = valides.findIndex((p) => p.date >= minuit);

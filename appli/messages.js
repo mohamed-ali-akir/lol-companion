@@ -72,7 +72,7 @@ function listeChampions(noms) {
  *  - estPage(evenement), estOverlay(evenement) : le message vient-il de la page de l'appli / de la fenêtre du jeu ?
  *  - stockage(), progression(), historiqueParties() : fichiers de données ;
  *  - remettreSets() : tes sets sauvegardés remis dans le client (renvoie leur nombre) ;
- *  - config() : { dossierJeuParDefaut, plateforme, emballee, autorisationEcran, lancement } ;
+ *  - config() : { dossierJeuParDefaut, plateforme, emballee, autorisationEcran } ;
  *  - lireCompte(), lireMaitrise(), importerHistorique(), obtenirNomsChampions(), analyserOpgg(c), analyserLolalytics(c) ;
  *  - lireChallenge() : progression du challenge Arena (challenge.js) ;
  *  - deadlock() : le service du mode Deadlock (deadlock.js) ;

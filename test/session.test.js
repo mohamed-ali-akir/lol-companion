@@ -19,14 +19,14 @@ test("session « aujourd'hui » : seulement les parties depuis minuit", () => {
   const hier = partie({ date: le(29, 15) });
   const matin = partie({ date: le(30, 10) });
   const midi = partie({ date: le(30, 12) });
-  const session = C.partiesDeSession([midi, hier, matin], { mode: "aujourdhui", maintenant: le(30, 13) });
+  const session = C.partiesDeSession([midi, hier, matin], { maintenant: le(30, 13) });
   assert.deepStrictEqual(ids(session), [matin.id, midi.id]); // de la plus ancienne à la plus récente
 });
 
 test("session « aujourd'hui » : appli lancée en cours de journée -> les parties du matin comptent quand même", () => {
   const matin = partie({ date: le(30, 9) });
   const apres = partie({ date: le(30, 16) });
-  const session = C.partiesDeSession([matin, apres], { mode: "aujourdhui", lancement: le(30, 15), maintenant: le(30, 17) });
+  const session = C.partiesDeSession([matin, apres], { maintenant: le(30, 17) });
   assert.deepStrictEqual(ids(session), [matin.id, apres.id]);
 });
 
@@ -44,15 +44,6 @@ test("session à minuit : après une vraie pause (plus de 45 min), la nouvelle j
   assert.deepStrictEqual(ids(C.partiesDeSession([soir, nuit], { maintenant: le(30, 1) })), [nuit.id]);
   // Aucune partie depuis minuit : session vide, même si tu as joué tard hier soir.
   assert.deepStrictEqual(C.partiesDeSession([partie({ date: le(29, 23, 0) })], { maintenant: le(30, 0, 5) }), []);
-});
-
-test("session « depuis l'ouverture » : parties terminées après le lancement de l'appli", () => {
-  const avant = partie({ date: le(30, 13, 0) }); // finit à 13:30, avant le lancement
-  const enCours = partie({ date: le(30, 13, 45) }); // commencée avant, finie à 14:15 : comptée
-  const apres = partie({ date: le(30, 15, 0) });
-  const options = { mode: "ouverture", lancement: le(30, 14, 0), maintenant: le(30, 16) };
-  assert.deepStrictEqual(ids(C.partiesDeSession([avant, enCours, apres], options)), [enCours.id, apres.id]);
-  assert.deepStrictEqual(C.partiesDeSession([apres], { mode: "ouverture", maintenant: le(30, 16) }), []); // lancement inconnu
 });
 
 test("partiesDeSession : données abîmées et parties dans le futur ignorées", () => {
