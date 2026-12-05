@@ -167,3 +167,44 @@ test("Héros : deux lectures en même temps (niveau changé deux fois) -> la der
   await premiere;
   assert.deepStrictEqual(noms(), ["récent"], "la réponse la plus ancienne arrivée en retard est ignorée");
 });
+
+// --- Accueil : bilan de session ---------------------------------------------------------------------
+
+const unePartie = (id, finiIlYaMin, victoire) => ({
+  id, date: Date.now() - (finiIlYaMin + 30) * 60 * 1000, dureeS: 30 * 60, file: 450, championId: 103, championNom: "Ahri", victoire, kills: 5, deaths: 3, assists: 8,
+});
+
+test("session : le bilan affiche le nombre de parties, les V/D, le taux de victoire et le meilleur champion", () => {
+  const c = charger(["onglets/stats.js", "onglets/session.js"]);
+  executer(c, `partiesStats = ${JSON.stringify([unePartie(1, 5, true), unePartie(2, 50, false)])}`);
+  executer(c, "renduSession()");
+  const texte = (id) => c.elements.get(id).textContent;
+  assert.strictEqual(texte("sessionParties"), "2");
+  assert.strictEqual(texte("sessionResultats"), "1 V – 1 D");
+  assert.strictEqual(texte("sessionResultatsDetail"), "50 % de victoires");
+  assert.strictEqual(c.elements.get("sessionContenu").hidden, false);
+  assert.strictEqual(c.elements.get("sessionVide").hidden, true);
+  assert.match(texte("sessionMeilleurDetail"), /sur 2 · KDA/);
+});
+
+test("session : sans partie, le message « pas encore de partie » remplace le bilan", () => {
+  const c = charger(["onglets/stats.js", "onglets/session.js"]);
+  executer(c, "partiesStats = []");
+  executer(c, "renduSession()");
+  assert.strictEqual(c.elements.get("sessionContenu").hidden, true);
+  assert.strictEqual(c.elements.get("sessionVide").hidden, false);
+  assert.match(c.elements.get("sessionVide").textContent, /Pas encore de partie/);
+});
+
+// --- Accueil : tuile d'une mesure de la dernière partie --------------------------------------------------
+
+test("dernière partie : une tuile montre la valeur, la flèche de tendance et la moyenne ; sans moyenne, elle l'annonce", () => {
+  const c = charger(["onglets/stats.js", "onglets/derniere-partie.js"]);
+  const texteDe = (e) => [e.textContent, ...e.enfants.map(texteDe)].join("");
+  const mieux = executer(c, 'tuileMesure({ nom: "KDA", valeur: 4.5, decimales: 1, tendance: "mieux", ecart: 0.5, moyenne: 4 })');
+  assert.match(texteDe(mieux), /KDA4,5▲ \+0,5 · ta moyenne 4,0/);
+  const moins = executer(c, 'tuileMesure({ nom: "CS", valeur: 150, decimales: 0, tendance: "moins", ecart: -12, moyenne: 162 })');
+  assert.match(texteDe(moins), /▼ −12/);
+  const neuve = executer(c, 'tuileMesure({ nom: "Vision", valeur: 1.2, decimales: 1, tendance: null })');
+  assert.match(texteDe(neuve), /moyenne après quelques parties/);
+});
