@@ -41,10 +41,13 @@ $temp = Join-Path $env:TEMP ('lol-companion-ocr-' + $PID + '.png')
 function Lire($chemin, $dx, $dy) {
   $fichier = Attendre ([Windows.Storage.StorageFile]::GetFileFromPathAsync($chemin)) ([Windows.Storage.StorageFile])
   $flux = Attendre ($fichier.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
-  $decodeur = Attendre ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($flux)) ([Windows.Graphics.Imaging.BitmapDecoder])
-  $bitmap = Attendre ($decodeur.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
-  $resultat = Attendre ($moteur.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
-  $flux.Dispose()
+  try {
+    $decodeur = Attendre ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($flux)) ([Windows.Graphics.Imaging.BitmapDecoder])
+    $bitmap = Attendre ($decodeur.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+    $resultat = Attendre ($moteur.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
+  } finally {
+    $flux.Dispose() # même si le décodage ou la reconnaissance échoue : le fichier temporaire ne reste pas verrouillé
+  }
   $lignes = @()
   foreach ($ligne in $resultat.Lines) {
     $mots = @($ligne.Words | ForEach-Object { $_ })
