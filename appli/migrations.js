@@ -91,7 +91,7 @@ function ecrireVersion(dossier, version) {
  * journal et l'appli continue avec les fichiers tels quels (les lectures restent tolérantes).
  * -> { etat: "a-jour" | "migre" | "plus-recent" | "erreur", depuis, vers }
  */
-function migrerDonnees({ dossier, journal = () => {}, version = VERSION_DONNEES, migrations = MIGRATIONS }) {
+function migrerDonnees({ dossier, journal = /** @type {Rappel} */ (() => {}), version = VERSION_DONNEES, migrations = MIGRATIONS }) {
   let depuis = 1;
   try {
     depuis = versionLue(lireConfig(dossier));

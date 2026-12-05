@@ -58,6 +58,9 @@ function creerCache({ dureeMs = DUREE_CACHE_MS, maintenant = Date.now } = {}) {
  *  delaiMs     : délai maximal (20 s par défaut ; plus long pour les rares réponses lentes ou lourdes de deadlock-api.com)
  *  binaire     : true -> renvoie les octets (Buffer : images), sinon le texte
  *  tailleMax   : taille maximale de la réponse en octets (TAILLE_MAX_OCTETS par défaut)
+ *
+ * @param {{ appeler: Rappel, adresse: string, options?: RequestInit, site: string, Erreur: any, introuvable?: string | null, delaiMs?: number, binaire?: boolean, tailleMax?: number }} demande
+ * @returns {Promise<any>} le texte, ou un Buffer si binaire
  */
 async function telecharger({ appeler, adresse, options = {}, site, Erreur, introuvable = null, delaiMs = DELAI_MAX_MS, binaire = false, tailleMax = TAILLE_MAX_OCTETS }) {
   let reponse;

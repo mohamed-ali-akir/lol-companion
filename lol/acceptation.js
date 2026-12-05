@@ -57,7 +57,7 @@ const sansReponse = (etat) => enCours(etat) && etat.playerResponse === "None";
  *  - journal(...)       : (facultatif) écrit les décisions dans le terminal, pour le diagnostic.
  * Renvoie { surReadyCheck(etat), arreter() }.
  */
-function creerAcceptation({ reglages, accepter, partieTrouvee = () => {}, resultat = () => {}, journal = () => {} }) {
+function creerAcceptation({ reglages, accepter, partieTrouvee = /** @type {Rappel} */ (() => {}), resultat = /** @type {Rappel} */ (() => {}), journal = /** @type {Rappel} */ (() => {}) }) {
   let dernier = null; // dernier état reçu du client
   let numero = 0; // numéro du ready check en cours (un nouveau à chaque passage à "InProgress")
   let dejaAccepte = false; // pour ce ready check

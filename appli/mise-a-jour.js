@@ -27,9 +27,9 @@ const INTERVALLE_VERIFICATION_MS = 6 * 60 * 60 * 1000; // l'appli peut rester ou
 function creerMiseAJour({
   updater,
   version,
-  actif = () => true,
-  envoyer = () => {},
-  journal = () => {},
+  actif = /** @type {Rappel} */ (() => true),
+  envoyer = /** @type {Rappel} */ (() => {}),
+  journal = /** @type {Rappel} */ (() => {}),
   delaiMs = DELAI_PREMIERE_VERIFICATION_MS,
   intervalleMs = INTERVALLE_VERIFICATION_MS,
 }) {
@@ -124,9 +124,9 @@ const DELAI_TELECHARGEMENT_DEMARRAGE_MS = 3 * 60 * 1000; // environ 95 Mo ; au-d
  */
 function majAuDemarrage({
   updater,
-  journal = () => {},
-  trouvee = () => {},
-  progression = () => {},
+  journal = /** @type {Rappel} */ (() => {}),
+  trouvee = /** @type {Rappel} */ (() => {}),
+  progression = /** @type {Rappel} */ (() => {}),
   delaiRechercheMs = DELAI_RECHERCHE_DEMARRAGE_MS,
   delaiTelechargementMs = DELAI_TELECHARGEMENT_DEMARRAGE_MS,
 }) {
@@ -216,9 +216,9 @@ function creerVerificationMac({
   lireLatestYml,
   ouvrir,
   version,
-  actif = () => true,
-  envoyer = () => {},
-  journal = () => {},
+  actif = /** @type {Rappel} */ (() => true),
+  envoyer = /** @type {Rappel} */ (() => {}),
+  journal = /** @type {Rappel} */ (() => {}),
   delaiMs = DELAI_PREMIERE_VERIFICATION_MS,
   intervalleMs = INTERVALLE_VERIFICATION_MS,
 }) {

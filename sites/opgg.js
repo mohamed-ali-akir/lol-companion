@@ -222,7 +222,7 @@ function modeOpgg(partie) {
  * Crée le lecteur OP.GG, avec un cache en mémoire.
  * url et appeler (fetch) sont modifiables pour les tests (faux serveur local).
  */
-function creerLecteurOpgg({ url = URL_OPGG, appeler = (...a) => fetch(...a), maintenant = Date.now } = {}) {
+function creerLecteurOpgg({ url = URL_OPGG, appeler = (url, options) => fetch(url, options), maintenant = Date.now } = {}) {
   const { avecCache } = creerCache({ maintenant }); // "analyse|champion|position|mode" -> analyse, gardée 3 h
 
   /** Appelle un outil d'OP.GG et renvoie sa réponse lue (analyserTexteOpgg). Erreurs claires (ErreurOpgg). */

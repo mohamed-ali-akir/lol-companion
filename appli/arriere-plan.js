@@ -11,6 +11,8 @@
  *  - sur Mac, le menu de l'appli en haut de l'écran (sans lui, pas de Cmd+C / Cmd+V / Cmd+Q).
  */
 
+const { joindreListe } = require("../src/calculs.js"); // « a, b et c » (même fonction que la page)
+
 const ARGUMENT_REDUIT = "--reduit";
 // « LoL Companion.exe --quitter » : demande à l'appli déjà ouverte de se fermer PROPREMENT (comme « Quitter » dans le
 // menu de l'icône), au lieu de la tuer : une mise à jour téléchargée s'installe alors à la fermeture (17/10/2026 :
@@ -75,7 +77,7 @@ function texteClientDetecte({ acceptation = false, pick = false, ban = false, bu
   else if (ban) actifs.push("ban auto");
   if (build) actifs.push("build auto");
   if (actifs.length === 0) return "League est détecté : l'appli suit ton compte en arrière-plan.";
-  const liste = actifs.length === 1 ? actifs[0] : `${actifs.slice(0, -1).join(", ")} et ${actifs.at(-1)}`;
+  const liste = joindreListe(actifs);
   return `League est détecté. Actif : ${liste}.`;
 }
 
@@ -138,6 +140,7 @@ function doitPrevenirReduction({ action, dejaPrevenu }) {
 /**
  * Modèle du menu de l'icône. main.js y branche les actions (clic) par "id".
  * La case "Acceptation auto" reflète le réglage actuel.
+ * @returns {import("electron").MenuItemConstructorOptions[]}
  */
 function modeleMenuIcone({ acceptationActive }) {
   return [
@@ -154,6 +157,7 @@ function modeleMenuIcone({ acceptationActive }) {
  * Sur Mac, ce sont ces menus qui font marcher les raccourcis : sans menu « Édition », Cmd+C, Cmd+V, Cmd+X, Cmd+A
  * et Cmd+Z ne font rien dans les champs de texte ; sans menu de l'appli, pas de Cmd+Q ni de Cmd+H.
  * Chaque ligne a un « role » d'Electron : il fait l'action et ajoute le raccourci habituel tout seul.
+ * @returns {import("electron").MenuItemConstructorOptions[]}
  */
 function modeleMenuMac(nomAppli = "LoL Companion") {
   return [

@@ -125,7 +125,7 @@ function ciblesPings(jeu) {
  *                      si la case des chronos est cochée (réglage « sortsPings », qui la suit). Lu dans sa propre boucle : une lecture
  *                      lente (Mac) ne retarde jamais le panneau.
  */
-function creerSuiviSorts({ reglages, lire = lireJeu, afficher, intervalleMs = 1000, maintenant = Date.now, journal = () => {}, lireChat = null, intervalleChatMs = 1000 }) {
+function creerSuiviSorts({ reglages, lire = lireJeu, afficher, intervalleMs = 1000, maintenant = Date.now, journal = /** @type {Rappel} */ (() => {}), lireChat = null, intervalleChatMs = 1000 }) {
   const fins = new Map(); // id du sort -> temps de jeu (s) où il sera de nouveau disponible
   let dernier = null; // { jeu, lu (ms) }
   let minuterie = null;

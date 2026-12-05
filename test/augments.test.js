@@ -543,3 +543,12 @@ test("Arena : cartes d'objets prismatiques reconnues et notées comme les augmen
   assert.deepStrictEqual(liste.map((e) => [e.nom, e.texte, e.meilleur]), [["Sculpteur de rune", "61 % de victoires", false], ["Orbe détonant", "66 % de victoires", true]]);
   assert.strictEqual(A.indexStatsArena(CLIENT, arena).size, 0, "sans la liste des prismatiques du client : rien");
 });
+
+test("lecture d'écran Windows : le flux du fichier temporaire est libéré même si la reconnaissance échoue (finally)", () => {
+  const script = Buffer.from(O.commandeEncodee("fr_FR"), "base64").toString("utf16le");
+  const fin = script.indexOf("$flux.Dispose()");
+  assert.ok(fin > 0, "le flux doit être libéré");
+  const bloc = script.lastIndexOf("finally", fin);
+  assert.ok(bloc > 0 && script.slice(bloc, fin).replace(/\s/g, "").startsWith("finally{"), "Dispose() doit être dans un bloc finally");
+  assert.ok(script.indexOf("RecognizeAsync") < bloc, "la reconnaissance est dans le try qui précède");
+});

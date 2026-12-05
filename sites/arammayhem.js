@@ -115,7 +115,7 @@ function augmentsGlobaux(lignes) {
 // --- Appel -------------------------------------------------------------------------------------
 
 /** Lecteur arammayhem.com avec cache. appeler (fetch) et maintenant sont modifiables pour les tests. */
-function creerLecteurArammayhem({ appeler = (...a) => fetch(...a), maintenant = Date.now } = {}) {
+function creerLecteurArammayhem({ appeler = (url, options) => fetch(url, options), maintenant = Date.now } = {}) {
   const { avecCache } = creerCache({ maintenant }); // adresse -> lignes de la page, gardées 3 h (internet.js)
 
   function lirePage(adresse) {
@@ -137,6 +137,7 @@ function creerLecteurArammayhem({ appeler = (...a) => fetch(...a), maintenant = 
    * La page globale est indispensable ; celle du champion est un plus (si elle échoue, on garde le global).
    * Champion inconnu (alias absent) : seulement les stats tous champions (champion: []).
    */
+  /** @param {{ alias?: string }} [p] */
   async function augments({ alias } = {}) {
     const nom = alias ? nomArammayhem(alias) : null;
     const [pageChampion, pageGlobale] = await Promise.allSettled([

@@ -70,6 +70,7 @@ function multiplicateurBots(niveau) {
 /**
  * XP moyenne gagnée sur une partie.
  * Formule du wiki : victoire = 0,11 XP/s + 6,6 ; défaite = 0,09 XP/s + 5,4.
+ * @param {{ dureeMin: number, tauxVictoire: number, niveau: number, bots: boolean, boostDuree?: number, boostVictoire?: number }} p
  */
 function xpMoyenneParPartie({ dureeMin, tauxVictoire, niveau, bots, boostDuree, boostVictoire }) {
   if (dureeMin < DUREE_MINIMUM_MIN) return 0;
@@ -694,15 +695,13 @@ function debutDuJour(maintenant) {
 
 /**
  * Parties de la session, de la plus ancienne à la plus récente.
- *  - mode "ouverture" : parties terminées après l'ouverture de l'appli (lancement) ;
- *  - mode "aujourdhui" : parties commencées depuis minuit. Si tu jouais déjà avant minuit sans
- *    vraie pause (moins de 45 min entre deux parties), ces parties-là font partie de la même session.
+ * Parties commencées depuis minuit. Si tu jouais déjà avant minuit sans vraie pause (moins de 45 min
+ * entre deux parties), ces parties-là font partie de la même session.
  */
-function partiesDeSession(parties, { mode = "aujourdhui", lancement = null, maintenant = Date.now() } = {}) {
+function partiesDeSession(parties, { maintenant = Date.now() } = {}) {
   const valides = (Array.isArray(parties) ? parties : [])
     .filter((p) => p && Number.isFinite(p.date) && p.date <= maintenant)
     .sort((a, b) => a.date - b.date);
-  if (mode === "ouverture") return Number.isFinite(lancement) ? valides.filter((p) => finDePartie(p) >= lancement) : [];
 
   const minuit = debutDuJour(maintenant);
   let debut = valides.findIndex((p) => p.date >= minuit);

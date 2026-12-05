@@ -58,7 +58,7 @@ function normaliserObjets(brut) {
     objets.set(o.id, {
       id: o.id,
       nom,
-      emplacement: EMPLACEMENTS[o.item_slot_type] || null,
+      emplacement: Object.hasOwn(EMPLACEMENTS, o.item_slot_type) ? EMPLACEMENTS[o.item_slot_type] : null, // hasOwn : « constructor » venu du site n'est pas un emplacement
       palier: Number.isInteger(o.item_tier) ? o.item_tier : null,
       prix: positif(o.cost),
     });

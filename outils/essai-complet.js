@@ -107,7 +107,7 @@ function demarrerFauxClient() {
       res.end(JSON.stringify(corps === undefined ? {} : corps));
     });
     new WebSocketServer({ server: serveur }); // connexion en direct : abonnements acceptés, rien envoyé
-    serveur.listen(0, "127.0.0.1", () => ok(serveur.address().port));
+    serveur.listen(0, "127.0.0.1", () => ok(/** @type {import("net").AddressInfo} */ (serveur.address()).port));
   });
 }
 
@@ -252,13 +252,14 @@ const ATTENDU_DEADLOCK = {
 app.on("web-contents-created", (_evenement, contenu) => {
   contenu.on("console-message", (...args) => {
     if (!contenu.getURL().endsWith("/src/index.html")) return; // la petite fenêtre du jeu est à part
+    /** @type {{ level: any, message: any }} */
     const details = args[1] && typeof args[1] === "object" ? args[1] : { level: args[1], message: args[2] };
     if (details.level === "error" || details.level === 3) problemes.push(`page : ${details.message}`);
   });
 });
 
 app.setPath("userData", preparer());
-app.setVersion(require(path.join(PROJET, "package.json")).version); // sinon Electron lancé sur ce script donne SA version
+/** @type {any} */ (app).setVersion(require(path.join(PROJET, "package.json")).version); // sinon Electron lancé sur ce script donne SA version
 require(path.join(PROJET, "main.js"));
 
 (async () => {

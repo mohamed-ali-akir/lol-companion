@@ -90,7 +90,7 @@ function brancherOnglets() {
 
   // Tout élément avec data-vers="nom" (cartes de l'Accueil, liens) ouvre l'onglet correspondant.
   document.addEventListener("click", (evenement) => {
-    const lien = evenement.target.closest("[data-vers]");
+    const lien = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (evenement.target).closest("[data-vers]"));
     if (lien) activerOnglet(lien.dataset.vers);
   });
 }

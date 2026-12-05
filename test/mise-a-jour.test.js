@@ -122,7 +122,7 @@ test("Mac : version lue dans latest.yml, comparaison des versions", () => {
   assert.match(M.ADRESSE_LATEST_YML, /^https:\/\/github\.com\/mohamed-ali-akir\/lol-companion\/releases\/latest\/download\/latest\.yml$/);
 });
 
-function verificationMac({ reponses, version = "1.1.1", actif = () => true }) {
+function verificationMac({ reponses, version = "1.1.1", actif = () => true, delaiMs, intervalleMs }) {
   const etats = [];
   const ouvertes = [];
   const journal = [];
@@ -135,10 +135,12 @@ function verificationMac({ reponses, version = "1.1.1", actif = () => true }) {
     ouvrir: (adresse) => ouvertes.push(adresse),
     version,
     actif,
+    delaiMs,
+    intervalleMs,
     envoyer: (e) => etats.push(e),
     journal: (...m) => journal.push(m.join(" ")),
   });
-  return { verif, etats, ouvertes, journal };
+  return { verif, etats, ouvertes, journal, reponses };
 }
 
 test("Mac : nouvelle version -> « disponible », le bandeau ouvre la page de téléchargement (adresse fixe)", async () => {
@@ -170,14 +172,31 @@ test("Mac : déjà à jour, erreur réseau, latest.yml illisible ; une version a
   assert.strictEqual(garde.verif.lire().nouvelle, "1.3.0");
 });
 
-test("Mac : case décochée -> pas de vérification automatique, mais « Vérifier maintenant » marche ; minuteries arrêtées", async () => {
-  const { verif, etats } = verificationMac({ reponses: ["version: 1.2.0"], actif: () => false });
+test("Mac : case décochée -> aucune vérification automatique, même quand les minuteries sonnent ; « Vérifier maintenant » marche", async () => {
+  const { verif, etats, reponses } = verificationMac({ reponses: ["version: 1.2.0"], actif: () => false, delaiMs: 5, intervalleMs: 10 });
   verif.demarrer();
   try {
-    verif.arreter();
-    assert.deepStrictEqual(etats, []);
+    await new Promise((ok) => setTimeout(ok, 80)); // le délai de départ et plusieurs intervalles sont passés
+    assert.deepStrictEqual(etats, [], "rien n'a été signalé à la page");
+    assert.strictEqual(reponses.length, 1, "latest.yml n'a jamais été demandé");
     assert.strictEqual(await verif.verifierMaintenant(), true);
     assert.strictEqual(verif.lire().etape, "disponible");
+  } finally {
+    verif.arreter();
+  }
+});
+
+test("Mac : case cochée -> les minuteries vérifient toutes seules, jusqu'à arreter()", async () => {
+  const { verif, etats, reponses } = verificationMac({ reponses: ["version: 1.2.0", "version: 1.2.0", "version: 1.2.0"], delaiMs: 5, intervalleMs: 1000 });
+  verif.demarrer();
+  try {
+    await new Promise((ok) => setTimeout(ok, 80));
+    assert.strictEqual(reponses.length, 2, "une vérification au délai de départ");
+    assert.strictEqual(verif.lire().etape, "disponible");
+    verif.arreter();
+    const avant = etats.length;
+    await new Promise((ok) => setTimeout(ok, 30));
+    assert.strictEqual(etats.length, avant, "arrêtée : plus rien");
   } finally {
     verif.arreter();
   }

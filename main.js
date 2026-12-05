@@ -83,12 +83,12 @@ const lecteurLolalytics = creerLecteurLolalytics();
 const lecteurArammayhem = creerLecteurArammayhem(); // taux de victoire des augments ARAM Mayhem
 // Augments ARAM Mayhem affichés en jeu (augments.js) : toujours, pendant ces parties (plus de case depuis le 17/10/2026).
 let championPartie = null; // ton champion, retenu pendant la sélection
-const lancement = Date.now(); // ouverture de l'appli : début de session en mode "depuis l'ouverture"
 let icone = null; // icône dans la zone de notification (Tray)
 let quitteEnCours = false; // true quand on quitte vraiment (menu "Quitter") : la croix ne cache plus
 const DOSSIER_ASSETS = path.join(__dirname, "assets");
 
 // Journal sur le disque (journal.js) : créé quand l'appli est prête ; avant, les messages sont perdus.
+/** @type {{ ecrire: Rappel }} */
 let journal = { ecrire: () => {} };
 
 /** Écrit dans le journal (journal.txt) seulement ; signalerErreur écrit aussi dans le terminal (npm start). */
@@ -142,7 +142,6 @@ function brancherMessagesAppli() {
       plateforme: process.platform, // "win32" ou "darwin" (Mac) : la page adapte ses textes
       emballee: app.isPackaged, // appli installée (et non lancée depuis le projet)
       autorisationEcran: enJeu.autorisationEcranMac(), // Mac : « Enregistrement de l'écran » donné ? (augments) ; null ailleurs
-      lancement, // heure d'ouverture de l'appli (session "depuis l'ouverture")
     }),
     lireCompte,
     lireMaitrise,

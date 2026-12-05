@@ -222,7 +222,7 @@ test("réglages : niveau entre 1 et 11 ou tous ; l'ancienne case de l'envoi des 
 
 const HEROS = new Map([[1, { id: 1, nom: "Infernus" }], [2, { id: 2, nom: "Seven" }]]);
 
-function service({ lance = false, compte = { accountId: 123, pseudo: "Joueur" }, cache = [], historique = [], echecEnvoi = null, patch = Date.UTC(2026, 8, 29), enDirect = null, ecran = null } = {}) {
+function service({ lance = false, compte = { accountId: 123, pseudo: "Joueur" }, cache = [], historique = [], echecEnvoi = null, patch = Date.UTC(2026, 8, 29), enDirect = null, ecran = null, surEtat = null } = {}) {
   const trace = { envoyees: [], etats: [], journal: [], sessions: [], notees: [], patchs: [], direct: [], reglages: { rang: null } };
   const etatJeu = { lance };
   let heure = 1_000_000;
@@ -250,6 +250,7 @@ function service({ lance = false, compte = { accountId: 123, pseudo: "Joueur" },
     dernierGrosPatch: async () => patch,
     partieEnCours: async (accountId) => {
       trace.direct.push(accountId);
+      if (enDirect.attente) await enDirect.attente;
       if (enDirect.erreur) throw new Error(enDirect.erreur);
       return enDirect.partie;
     },
@@ -297,7 +298,10 @@ function service({ lance = false, compte = { accountId: 123, pseudo: "Joueur" },
     maintenant: () => heure,
     intervalleMs: 60 * 60 * 1000, // les tests vérifient eux-mêmes (verifier), la minuterie ne sonne jamais
     journal: (...m) => trace.journal.push(m.join(" ")),
-    surEtat: (e) => trace.etats.push(e),
+    surEtat: (e) => {
+      trace.etats.push(e);
+      if (surEtat) return surEtat(e);
+    },
   });
   return { dl, trace, etatJeu, enDirect, avancer: (ms) => (heure += ms) };
 }
@@ -504,4 +508,45 @@ test("service : partie repérée sur l'écran si le site ne la voit pas ; case r
   assert.strictEqual((await site.dl.etat()).partie.source, "site");
   assert.strictEqual(vuesSite.length, 0);
   site.dl.arreter();
+});
+
+test("service : une partie trouvée après la fermeture du jeu est ignorée (la recherche avait démarré jeu lancé)", async () => {
+  const enDirect = { partie: null, erreur: null, attente: null };
+  const { dl, etatJeu, trace } = service({ lance: true, enDirect });
+  dl.demarrer();
+  await dl.verifier(); // jeu lancé
+  await dl.chercherPartie(); // terminée : rien de trouvé
+  let finir;
+  enDirect.attente = new Promise((ok) => (finir = ok));
+  enDirect.partie = { matchId: 77, debut: 1, heroId: 1, allies: [], ennemis: [2, 3] };
+  const recherche = dl.chercherPartie(); // en attente de la réponse du site...
+  await new Promise((ok) => setTimeout(ok, 5));
+  etatJeu.lance = false;
+  await dl.verifier(); // ...et le jeu se ferme pendant ce temps
+  finir();
+  assert.strictEqual(await recherche, null, "la partie trouvée trop tard n'est pas gardée");
+  assert.strictEqual((await dl.etat()).partie, null);
+  assert.strictEqual(trace.etats.at(-1).partie, null, "la page n'est pas prévenue d'une partie en cours");
+  dl.arreter();
+});
+
+test("service : un échec de publication après l'envoi des parties du démarrage ne laisse pas de rejet non attrapé", async () => {
+  const rejets = [];
+  const ecouteur = (raison) => rejets.push(raison);
+  process.on("unhandledRejection", ecouteur);
+  try {
+    const cache = [{ match_id: 1, cluster_id: 4, metadata_salt: 5 }];
+    const { dl } = service({
+      cache,
+      surEtat: (e) => {
+        if (e.dernierEnvoi && e.dernierEnvoi.envoyees > 0) throw new Error("page fermée");
+      },
+    });
+    dl.demarrer();
+    await new Promise((ok) => setTimeout(ok, 20));
+    dl.arreter();
+    assert.deepStrictEqual(rejets.map((r) => r.message), []);
+  } finally {
+    process.off("unhandledRejection", ecouteur);
+  }
 });

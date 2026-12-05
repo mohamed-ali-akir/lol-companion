@@ -293,7 +293,7 @@ function etiquettes(cartes, stats, hauteurEcran) {
  *  - journal(...)       : (facultatif) erreurs.
  * Renvoie { demarrer(), arreter() }.
  */
-function creerSuiviAugments({ actif, ecran, lireEcran, nomsAugments, statsAugments, calculerEtiquettes = etiquettes, afficher, arreterLecture = () => {}, intervalleMs = 1000, journal = () => {} }) {
+function creerSuiviAugments({ actif, ecran, lireEcran, nomsAugments, statsAugments, calculerEtiquettes = etiquettes, afficher, arreterLecture = /** @type {Rappel} */ (() => {}), intervalleMs = 1000, journal = /** @type {Rappel} */ (() => {}) }) {
   let derniereRaison = null; // dernière raison des stats indisponibles notée dans le journal
   let enMarche = false;
   let minuterie = null;

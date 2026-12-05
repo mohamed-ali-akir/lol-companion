@@ -25,7 +25,8 @@ let statsCompte = {};
 
 // --- Petits outils ---------------------------------------------------------------
 
-const $ = (id) => document.getElementById(id);
+/** Élément de la page par son id. `any` : le type exact (champ, case, boîte de dialogue...) dépend de index.html. */
+const $ = /** @type {(id: string) => any} */ ((id) => document.getElementById(id));
 const formatNombre = (n) => n.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
 /** 0.5234 -> "52,3 %" ; valeur absente -> "–". */
 const formatPourcent = (x) => (Number.isFinite(x) ? `${formatNombre(Math.round(x * 1000) / 10)} %` : "–");
