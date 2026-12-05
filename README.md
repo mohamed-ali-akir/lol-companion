@@ -105,7 +105,7 @@ version et version Mac : [docs/installation.md](docs/installation.md).
 ## Tests
 
 ```bash
-npm test        # 644 tests node:test (dont 2 seulement sur Mac), sans lancer Electron
+npm test        # 661 tests node:test (dont 2 seulement sur Mac), sans lancer Electron
 npm run typecheck # vérification des types (checkJs + JSDoc, sans TypeScript dans le code ; lancée aussi par npm test)
 npm run essai   # la vraie appli sur un faux client League, chaque onglet ouvert, aucune erreur tolérée
 npm run sonde   # les vrais Lolalytics, OP.GG, arammayhem.com et deadlock-api.com répondent-ils comme prévu ?
@@ -144,6 +144,7 @@ qu'à travers `preload.js`. Routes du client utilisées, choix techniques, calcu
   une étiquette de version, actions GitHub épinglées par empreinte.
 - Ce qui modifie le client est désactivé par défaut ; les fonctions contraires aux règles de Riot sont listées dans
   l'avertissement en haut de cette page.
+- Audit OWASP Top 10 (2025) assisté par IA : [docs/OWASP.md](docs/OWASP.md), revue IA sur chaque PR (`audit-ia.yml`).
 
 Détail complet, décisions et données gardées sur ton PC : [docs/securite.md](docs/securite.md).
 
@@ -171,6 +172,7 @@ Détail complet, décisions et données gardées sur ton PC : [docs/securite.md]
 - [Installation](docs/installation.md) : développement, commandes, mises à jour, publication, version Mac
 - [Fonctionnement technique](docs/technique.md) : routes du client, choix techniques, calcul d'XP, structure du projet
 - [Sécurité et données](docs/securite.md) : règles suivies, appels à Internet, fichiers enregistrés sur ton PC
+- [Audit OWASP Top 10 (2025)](docs/OWASP.md) : protections par catégorie, constats ouverts et pistes
 - [Nouveautés de chaque version](CHANGELOG.md)
 
 ## Licence
