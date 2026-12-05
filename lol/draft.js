@@ -16,7 +16,7 @@
  * adversaire verrouillé (ses matchups), synergies de chaque allié verrouillé (API build-team). Cache de 3 h.
  * Ce qui est envoyé : seulement des noms de champions et de postes. Aucun pseudo n'est lu ni affiché.
  */
-const { monRole, championsIndisponibles } = require("./selection.js");
+const { monRole, championsIndisponibles, ROLES } = require("./selection.js");
 
 const PARTIES_MIN_BASE = 1000; // un champion rarement joué à ce poste n'est pas proposé (taux trop incertain)
 const ATTENUATION = 1000; // effet × n / (n + 1000) : 1 000 parties -> moitié de l'effet
@@ -33,7 +33,7 @@ const FILES_FAILLE = new Set(require("./donnees-jeu.js").FILES.faille); // parti
 
 const roleClient = (brut) => {
   const r = typeof brut === "string" ? brut.trim().toLowerCase() : "";
-  return ["top", "jungle", "middle", "bottom", "utility"].includes(r) ? r : null;
+  return ROLES.includes(r) ? r : null;
 };
 
 /**
