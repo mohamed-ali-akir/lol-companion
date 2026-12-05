@@ -26,11 +26,12 @@ Les audits précédents (29/11, 01/12 et 04/12/2026) sont notés dans le code (�
 | A08 Intégrité des logiciels ou des données | Protégé, risque accepté | 1 moyenne | `mise-a-jour.test.js`, `workflows.test.js`, `fichiers.test.js` |
 | A09 Journalisation et alerte | Protégé | 1 faible | `sondage.test.js` (journal), `sonde.yml` |
 | A10 Conditions exceptionnelles | Protégé | 1 faible | `messages.test.js`, `surveillance.test.js`, `internet.test.js` |
-| LLM (revue CI seulement) | Protégé | 1 faible | `audit-ia.test.js` (nouveau) |
+| LLM (revue CI seulement) | Protégé (corrigé le 05/12/2026) | 1 élevée, corrigée | `audit-ia.test.js` (nouveau) |
 
-**Total : 0 critique, 0 élevée, 2 moyennes, 11 faibles** (dont 1 pour la revue IA de la CI). Aucun constat critique ou élevé : rien à corriger en
-urgence. Deux tests ont quand même été ajoutés (durcissement d'Electron, garde-fous de la revue IA). Les constats
-moyens et faibles restent ouverts, avec une piste chacun (tableau en fin de document).
+**Total : 0 critique, 1 élevée (corrigée), 2 moyennes, 10 faibles.** Le seul constat élevé concernait la revue IA de
+la CI (constat 13 : l'agent pouvait lire ses propres jetons par `git diff --no-index /proc/self/environ`) ; il est
+corrigé, avec son test. Un test de durcissement d'Electron a aussi été ajouté. Les constats moyens et faibles restent
+ouverts, avec une piste chacun (tableau en fin de document).
 
 ## A01 Contrôle d'accès défaillant
 
@@ -219,18 +220,36 @@ authentification exigée, `docs/securite.md`).
 **L'appli n'appelle aucun LLM.** Seul le workflow `.github/workflows/audit-ia.yml` (ajouté le 05/12/2026) envoie le
 diff des pull requests à Claude (action `anthropics/claude-code-action`) pour une revue de sécurité.
 
+**Ce que l'agent de revue peut faire** : lire les fichiers du dépôt à la tête de la pull request et les fichiers
+préparés pour lui (`.audit-ia/pr.diff`, `pr.stat`, `pr.log`) avec `Read`, `Grep` et `Glob`, puis rendre un JSON
+(nombres de constats par gravité et `summary_markdown`) validé par un schéma strict.
+
+**Ce qu'il ne peut pas faire** : lancer une commande (aucun `Bash`, donc ni `git` ni `gh` ni `curl`), écrire un
+fichier, aller sur internet, lancer un sous-agent, publier lui-même un commentaire. Tout ce qui n'est pas autorisé est
+refusé (mode `dontAsk`). Il ne peut pas non plus lire `/proc` ni `/sys` (règles `Read(//proc/**)` et `Read(//sys/**)`,
+`//` = chemin absolu) : **les jetons (abonnement Claude, jeton GitHub du job) restent dans l'environnement de son
+propre processus**, que `/proc/self/environ` exposerait ; `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` les retire en plus de
+l'environnement de tout sous-processus.
+
 | Risque | Protection | Contrôle |
 |---|---|---|
-| LLM01 Injection de prompt | Le prompt déclare le contenu de la PR non fiable ; ni titre ni description de la PR dans le prompt (seulement des SHA) ; pas de fork, pas de brouillon, `pull_request` et jamais `pull_request_target` | `audit-ia.test.js` |
-| LLM02 Divulgation d'informations sensibles | Jeton d'abonnement dans un secret, jeton GitHub du job seulement (expire avec lui) ; aucune commande réseau autorisée (`curl`, `gh`, `WebFetch` interdits) | `audit-ia.test.js` |
-| LLM05 Traitement de sortie non sécurisé | La réponse est un JSON validé par schéma ; le texte passe par une variable d'environnement et un fichier, jamais collé dans un script ; nombres vérifiés par `jq` | `audit-ia.test.js` |
-| LLM06 Autonomie excessive | Outils : `Read`, `Grep`, `Glob`, `git diff`, `git log` ; mode `dontAsk` (tout le reste refusé) ; aucune écriture ni poussée ; `contents: read` ; le commentaire est publié par le workflow, pas par l'agent | `audit-ia.test.js` |
+| LLM01 Injection de prompt | Le prompt déclare le contenu de la PR non fiable ; ni titre, ni description, ni nom de branche de la PR dans le prompt ou dans un `run:` (seulement des SHA, passés par l'environnement) ; configuration d'agent apportée par la PR retirée avant la revue, à toute profondeur (`CLAUDE.md`, `AGENTS.md`, `.mcp.json`, dossiers `.claude`) ; pas de fork, pas de brouillon, `pull_request` et jamais `pull_request_target` | `audit-ia.test.js` |
+| LLM02 Divulgation d'informations sensibles | Jeton d'abonnement dans un secret, jeton GitHub du job seulement (expire avec lui) ; `/proc` et `/sys` interdits, liens symboliques de la PR supprimés (un lien vers `/proc/self/environ` ne mène nulle part) ; l'étape de publication refuse (échec) un texte contenant `sk-ant-`, `ghp_`, `ghs_` ou `github_pat_` | `audit-ia.test.js` (exécution du vrai script avec un faux `gh`) |
+| LLM05 Traitement de sortie non sécurisé | JSON validé par schéma strict ; le texte passe par une variable d'environnement et des fichiers (`jq --rawfile`), jamais collé dans un script ; texte piégé (backticks, apostrophes, `$(`) publié tel quel sans être exécuté ; résultat vide ou invalide : échec sans publication | `audit-ia.test.js` (exécution) |
+| LLM06 Autonomie excessive | Outils : `Read`, `Grep`, `Glob` seulement ; diff et commits préparés par une étape shell ; mode `dontAsk` ; `contents: read` ; le commentaire est publié par le workflow, pas par l'agent | `audit-ia.test.js` |
 | LLM10 Consommation non bornée | `--max-turns 30`, `timeout-minutes: 20`, une revue à la fois par PR (`concurrency`) | `audit-ia.test.js` |
 
-**Ce qui manque**
-- *(Faible)* `git diff --output=<fichier>` permet d'écrire un fichier : le prompt l'interdit et l'étape de publication
-  travaille dans un dossier neuf, mais une règle d'outil plus fine serait plus sûre. Le risque résiduel d'injection
-  reste : la revue est une aide, pas une barrière (le commentaire le rappelle).
+**Corrigé le 05/12/2026 (constat 13, élevée)** : la première version autorisait `Bash(git diff:*)` et
+`Bash(git log:*)`. Ces règles laissent passer `git diff --output=<fichier>` (écriture d'un fichier) et
+`git diff --no-index /proc/self/environ /dev/null` (lecture des jetons, qu'une injection de prompt aurait pu faire
+recopier dans le commentaire public). Test qui échouait d'abord : `test/audit-ia.test.js` (outils, étape de
+préparation, refus des jetons, exécution du script de publication).
+
+**Ce qui reste (risque accepté, non compté)**
+- Une branche de ce dépôt (pas un fork) exécute sa propre version du workflow, avec le secret : un collaborateur ayant
+  le droit d'écrire pourrait la modifier. Le risque est limité aux collaborateurs (le propriétaire seul aujourd'hui).
+- L'injection de prompt peut encore fausser le verdict de la revue (faux « aucun constat ») : la revue est une aide,
+  pas une barrière (le commentaire le rappelle).
 
 ## Constats ouverts et pistes
 
@@ -248,12 +267,13 @@ diff des pull requests à Claude (action `anthropics/claude-code-action`) pour u
 | 10 | A06 | Faible | Mac : signature ad hoc, `hardenedRuntime: false` | Identifiant de développeur Apple et runtime renforcé quand la version Mac sortira de bêta |
 | 11 | A09 | Faible | Alertes seulement dans le journal local | Bandeau dans l'appli après plusieurs échecs de mise à jour |
 | 12 | A10 | Faible | Filet global qui garde l'appli ouverte après toute erreur | Relancer le module concerné, ou proposer de redémarrer l'appli après une erreur hors cloison |
-| 13 | LLM06 | Faible | `git diff --output` autorisé par la règle `Bash(git diff:*)` | Préparer le diff dans une étape avant l'agent et ne lui laisser que `Read`, `Grep`, `Glob` |
+| 13 | LLM02, LLM06 | Élevée, **corrigée** | `Bash(git diff:*)` permettait `--output=` (écriture) et `--no-index /proc/self/environ` (lecture des jetons) | Fait : diff préparé par une étape shell, agent limité à `Read`, `Grep`, `Glob`, `/proc` et `/sys` interdits, jetons refusés à la publication (`test/audit-ia.test.js`) |
 
-Soit 2 moyennes et 11 faibles : 10 dans le Top 10, 1 pour la revue IA de la CI.
+Soit 2 moyennes et 10 faibles ouverts (tous dans le Top 10), et 1 élevée corrigée (revue IA de la CI).
 
 ## Historique
 
 | Date | Commit | Changement |
 |---|---|---|
 | 05/12/2026 | `30c1cd4` | Premier audit rangé selon l'OWASP Top 10 2025 (0 critique, 0 élevée, 2 moyennes, 11 faibles). Ajouts : `test/securite-electron.test.js`, revue de sécurité IA sur chaque pull request (`audit-ia.yml`, `test/audit-ia.test.js`). |
+| 05/12/2026 | `dae3cde` | Revue IA de la CI : constat 13 réévalué de faible à **élevée** (`git diff --no-index /proc/self/environ` lisait les jetons) et corrigé (diff préparé hors de l'agent, `Read`/`Grep`/`Glob` seulement, `/proc` et `/sys` interdits, jetons refusés à la publication). Total : 0 critique, 1 élevée corrigée, 2 moyennes, 10 faibles. |
