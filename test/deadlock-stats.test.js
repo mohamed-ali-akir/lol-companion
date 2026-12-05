@@ -39,6 +39,15 @@ test("objets : améliorations de la boutique, emplacement traduit, le reste igno
   assert.deepStrictEqual(objets.get(5), { id: 5, nom: "Inconnu", emplacement: null, palier: null, prix: null });
 });
 
+test("objets : un emplacement nommé comme une propriété d'Object (constructor, toString...) n'est pas pris pour un emplacement", () => {
+  const objets = S.normaliserObjets([
+    { id: 1, name: "A", type: "upgrade", item_slot_type: "constructor" },
+    { id: 2, name: "B", type: "upgrade", item_slot_type: "toString" },
+    { id: 3, name: "C", type: "upgrade", item_slot_type: "__proto__" },
+  ]);
+  assert.deepStrictEqual([...objets.values()].map((o) => o.emplacement), [null, null, null]);
+});
+
 test("rangs et niveau minimal : du plus bas au plus haut, badge = rang x 10", () => {
   assert.deepStrictEqual(S.normaliserRangs([{ tier: 8, name: "Oracle" }, { tier: 0, name: "Obscurus" }, { tier: "x", name: "?" }]), [
     { rang: 0, nom: "Obscurus" },
