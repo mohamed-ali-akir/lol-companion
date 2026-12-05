@@ -192,7 +192,7 @@ function afficherConseilDraft(conseil) {
   if (conseil.etat === "calcul") titre.textContent = `Calcul des meilleurs champions${poste}…`;
   else if (conseil.etat === "pret") titre.textContent = `Meilleurs choix pour cette draft${poste}${conseil.patch ? ` · patch ${conseil.patch}` : ""}`;
   else titre.textContent = conseil.message || "Conseil indisponible.";
-  const elements = [titre];
+  const elements = /** @type {HTMLElement[]} */ ([titre]);
 
   if (conseil.etat === "pret") {
     if (conseil.propositions.length === 0 && conseil.message) {
