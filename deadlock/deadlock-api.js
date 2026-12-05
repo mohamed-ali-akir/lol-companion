@@ -68,7 +68,7 @@ function adresse(chemin, parametres = {}) {
  * Lecteur de deadlock-api.com. appeler (fetch) et maintenant sont modifiables pour les tests.
  * Toutes les fonctions renvoient des données déjà lues et vérifiées (deadlock-stats.js), jamais la réponse brute.
  */
-function creerLecteurDeadlock({ appeler = (...a) => fetch(...a), maintenant = Date.now } = {}) {
+function creerLecteurDeadlock({ appeler = (url, options) => fetch(url, options), maintenant = Date.now } = {}) {
   const general = creerCache({ maintenant }); // 3 h : héros, objets, stats de tout le monde
   const joueur = creerCache({ dureeMs: DUREE_JOUEUR_MS, maintenant }); // 5 min : ton historique
 
@@ -79,6 +79,9 @@ function creerLecteurDeadlock({ appeler = (...a) => fetch(...a), maintenant = Da
   /**
    * Lit une adresse (JSON), avec cache. transformer : réduit la réponse AVANT de la garder (détail d'une partie :
    * 1 Mo -> quelques Ko) ; delaiMs et introuvable : voir telecharger (internet.js).
+   * @param {string} url
+   * @param {any} cache
+   * @param {{ transformer?: (x: any) => any, delaiMs?: number, introuvable?: string | null }} [options]
    */
   async function lireJson(url, cache, { transformer = (x) => x, delaiMs, introuvable = null } = {}) {
     return cache.avecCache(url, async () => {

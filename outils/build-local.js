@@ -42,7 +42,7 @@ function commandeBuild(versionLocale) {
   return {
     fichier: process.execPath,
     args: [require.resolve("electron-builder/cli.js"), "--publish", "never", `-c.extraMetadata.version=${versionLocale}`],
-    options: { cwd: PROJET, stdio: "inherit" },
+    options: { cwd: PROJET, stdio: /** @type {"inherit"} */ ("inherit") },
   };
 }
 

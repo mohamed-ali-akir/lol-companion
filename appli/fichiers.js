@@ -19,7 +19,7 @@ const path = require("path");
 
 const copie = (fichier) => `${fichier}.bak`;
 const abime = (fichier) => `${fichier}.abime`;
-let signaler = () => {}; // prévenu quand un fichier est abîmé (main.js : journal.txt)
+let signaler = /** @type {Rappel} */ (() => {}); // prévenu quand un fichier est abîmé (main.js : journal.txt)
 const dejaSignales = new Set(); // une seule fois par fichier et par lancement
 
 /** signaler(message) : appelée quand un fichier de données présent est illisible (copie .bak relue ou pas). */

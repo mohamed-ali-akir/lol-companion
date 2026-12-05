@@ -70,6 +70,7 @@ function multiplicateurBots(niveau) {
 /**
  * XP moyenne gagnée sur une partie.
  * Formule du wiki : victoire = 0,11 XP/s + 6,6 ; défaite = 0,09 XP/s + 5,4.
+ * @param {{ dureeMin: number, tauxVictoire: number, niveau: number, bots: boolean, boostDuree?: number, boostVictoire?: number }} p
  */
 function xpMoyenneParPartie({ dureeMin, tauxVictoire, niveau, bots, boostDuree, boostVictoire }) {
   if (dureeMin < DUREE_MINIMUM_MIN) return 0;

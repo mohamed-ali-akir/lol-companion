@@ -72,6 +72,7 @@ function valeurRegistre(sortie, nom) {
   return null;
 }
 
+/** @returns {Promise<string | number | null>} */
 async function lireRegistre(cle, nom, lancer) {
   try {
     return valeurRegistre(await lancer("reg", ["query", cle, "/v", nom]), nom);
@@ -84,7 +85,7 @@ async function lireRegistre(cle, nom, lancer) {
 async function dossierSteam({ plateforme = process.platform, lancer = executer } = {}) {
   if (plateforme !== "win32") return null;
   const lu = await lireRegistre("HKCU\\Software\\Valve\\Steam", "SteamPath", lancer);
-  return lu ? path.normalize(lu) : CHEMIN_STEAM_PAR_DEFAUT;
+  return lu ? path.normalize(String(lu)) : CHEMIN_STEAM_PAR_DEFAUT;
 }
 
 /** SteamID64 (texte de 17 chiffres) -> numéro du compte (account_id), ou null. */
@@ -130,7 +131,7 @@ async function compteSteam({ plateforme = process.platform, lancer = executer, l
     comptes = []; // fichier absent : Steam jamais connecté sur ce PC
   }
   const connecte = await lireRegistre("HKCU\\Software\\Valve\\Steam\\ActiveProcess", "ActiveUser", lancer);
-  if (Number.isInteger(connecte) && connecte > 0) {
+  if (typeof connecte === "number" && Number.isInteger(connecte) && connecte > 0) {
     const fiche = comptes.find((c) => c.accountId === connecte);
     return { accountId: connecte, pseudo: fiche ? fiche.pseudo : null };
   }
@@ -232,7 +233,7 @@ const dossierCacheSteam = (steam) => path.join(steam || CHEMIN_STEAM_PAR_DEFAUT,
  *  - aErreur(erreur) : erreur dans un rappel (la surveillance continue).
  * estLance et maintenant sont modifiables pour les tests. Renvoie { demarrer, arreter, verifier, etat }.
  */
-function creerSuiviDeadlock({ estLance = deadlockLance, intervalleMs = 5000, maintenant = Date.now, surLancement = () => {}, surFermeture = () => {}, aErreur = () => {} }) {
+function creerSuiviDeadlock({ estLance = deadlockLance, intervalleMs = 5000, maintenant = Date.now, surLancement = /** @type {Rappel} */ (() => {}), surFermeture = /** @type {Rappel} */ (() => {}), aErreur = /** @type {Rappel} */ (() => {}) }) {
   let debut = null; // début de la session en cours, ou null si le jeu est fermé
   let minuterie = null;
   let enCours = false;

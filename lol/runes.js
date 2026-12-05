@@ -100,7 +100,7 @@ async function lireRecommandations(dossierJeu, championId, role) {
  * refusée faute de place). surCreee(id) : appelée avec l'identifiant de la nouvelle page, pour la fois suivante.
  * Les pages du joueur ne sont jamais touchées.
  */
-async function appliquerPage(dossierJeu, page, { noms = [page.name || NOM_PAGE], idPrecedent = null, surCreee = () => {} } = {}) {
+async function appliquerPage(dossierJeu, page, { noms = [page.name || NOM_PAGE], idPrecedent = null, surCreee = /** @type {Rappel} */ (() => {}) } = {}) {
   const connexion = lireLockfile(dossierJeu);
   const pages = await lireJsonOuNull(connexion, "/lol-perks/v1/pages");
   const deLappli = (p) => estPageAppli(p.name) || (Number.isInteger(idPrecedent) && p.id === idPrecedent);

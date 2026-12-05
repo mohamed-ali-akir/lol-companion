@@ -395,6 +395,7 @@ function setRank1Classique({ etapes, championId, nomChampion, role, carte = 11 }
 /**
  * Les sets à créer pour ce champion : un par famille de build s'il y en a au moins 2 (build de Lolalytics),
  * sinon un seul set, comme avant. Mêmes paramètres que setObjets, plus familles (de lolalytics.js).
+ * @param {Parameters<typeof setObjets>[0] & { familles?: any[] }} parametres
  */
 function setsObjets({ etapes, familles = [], ...reste }) {
   // Le meilleur set (le build général, ou la famille la plus jouée) porte « · Recommandé » à la fin (17/10/2026).
@@ -485,8 +486,8 @@ function creerBuildAuto({
   nomChampion,
   carte,
   profilsChampions = null,
-  resultat = () => {},
-  journal = () => {},
+  resultat = /** @type {Rappel} */ (() => {}),
+  journal = /** @type {Rappel} */ (() => {}),
 }) {
   let deja = null;
   let enCours = false;
@@ -738,7 +739,7 @@ async function lireSets(dossierJeu) {
  * Écrit le ou les sets "LoL Companion" du champion (un par famille de build), et ne garde qu'eux dans le client.
  * sauvegarder(compte, sets) reçoit d'abord tes autres sets : si elle échoue, rien n'est retiré (le PUT n'a pas lieu).
  */
-async function appliquerSet(dossierJeu, sets, { sauvegarder = () => {} } = {}) {
+async function appliquerSet(dossierJeu, sets, { sauvegarder = /** @type {Rappel} */ (() => {}) } = {}) {
   const { connexion, route, compte, actuels } = await lireSets(dossierJeu);
   const autres = autresSets(actuels.itemSets);
   if (autres.length > 0) await sauvegarder(compte, autres);

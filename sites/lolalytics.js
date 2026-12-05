@@ -193,7 +193,7 @@ function optionsEmplacement(liste, { combinaison = false } = {}) {
  * Données de la page -> { stats, depart, bottes, emplacements: [objet1..objet5], familles }, ou null si inutilisables.
  * familles : builds séparés du champion (familles.js), [] s'il n'y en a qu'un ; il faut les catégories des objets.
  */
-function analyseDepuisDonnees(d, nomObjet = (id) => `Objet ${id}`, { categoriesObjet = () => [], alias = "" } = {}) {
+function analyseDepuisDonnees(d, nomObjet = (id) => `Objet ${id}`, { categoriesObjet = /** @type {Rappel} */ (() => []), alias = "" } = {}) {
   if (!d) return null;
   // style : AP, À l'impact... (familles.js), pour garder un build cohérent d'un emplacement à l'autre (build.js)
   const style = (ids) => (ids.length === 1 ? familleObjet(categoriesObjet(ids[0])) : null);
@@ -291,7 +291,7 @@ function analyseArena(arena, nomObjet = (id) => `Objet ${id}`) {
 // --- Appel -------------------------------------------------------------------------------------
 
 /** Lecteur Lolalytics avec cache. appeler (fetch) et maintenant sont modifiables pour les tests. */
-function creerLecteurLolalytics({ appeler = (...a) => fetch(...a), maintenant = Date.now } = {}) {
+function creerLecteurLolalytics({ appeler = (url, options) => fetch(url, options), maintenant = Date.now } = {}) {
   const cache = creerCache({ maintenant }); // adresse -> données lues, gardées 3 h (internet.js)
 
   /** Lit une adresse au plus une fois toutes les 3 h, et la transforme avec lire(texte). Un échec n'est pas gardé. */
@@ -310,6 +310,7 @@ function creerLecteurLolalytics({ appeler = (...a) => fetch(...a), maintenant = 
   }
 
   /** Données brutes de la page d'un champion (objets + matchups). */
+  /** @param {{ alias: string, role?: string | null, mode?: string, tier?: string }} p */
   function donneesChampion({ alias, role, mode, tier }) {
     const adresse = adresseBuild({ alias, role, mode, tier });
     if (!adresse) return Promise.reject(new ErreurLolalytics("Champion inconnu."));
@@ -378,6 +379,7 @@ function creerLecteurLolalytics({ appeler = (...a) => fetch(...a), maintenant = 
    * Page Arena de TON champion (donneesArena) : augments et objets prismatiques (en jeu, augments.js) et build.
    * Une seule lecture de la page toutes les 3 h pour les deux.
    */
+  /** @param {{ alias?: string }} [p] */
   function arena({ alias } = {}) {
     const adresse = adresseArena(alias);
     if (!adresse) return Promise.reject(new ErreurLolalytics("Champion inconnu."));

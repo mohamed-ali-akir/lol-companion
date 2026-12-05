@@ -134,7 +134,7 @@ function conseillerDraft({ base, candidats, adversaires = [], allies = [], confo
  *  parties()               : tes parties enregistrées (pour le confort)
  *  envoyer(etat | null)    : { etat: "calcul" | "pret" | "erreur" | "indisponible", role, propositions, message }
  */
-function creerConseillerDraft({ actif, lecteur, alias, jouables, parties = () => [], envoyer, journal = () => {} }) {
+function creerConseillerDraft({ actif, lecteur, alias, jouables, parties = /** @type {Rappel} */ (() => []), envoyer, journal = /** @type {Rappel} */ (() => {}) }) {
   let derniereCle = null;
   let generation = 0;
 

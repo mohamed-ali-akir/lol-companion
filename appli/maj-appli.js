@@ -78,7 +78,7 @@ function creerMajAppli({ electron, actif, envoyer, journal, lanceeReduite, icone
     // de téléchargement (mise-a-jour.js, creerVerificationMac).
     if (process.platform === "darwin") {
       miseAJour = creerVerificationMac({
-        lireLatestYml: () => telecharger({ appeler: (...a) => fetch(...a), adresse: ADRESSE_LATEST_YML, site: "GitHub", Erreur: Error }),
+        lireLatestYml: () => telecharger({ appeler: (url, options) => fetch(url, options), adresse: ADRESSE_LATEST_YML, site: "GitHub", Erreur: Error }),
         ouvrir: (adresse) => shell.openExternal(adresse),
         version: app.getVersion(),
         actif,

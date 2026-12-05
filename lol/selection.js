@@ -195,7 +195,7 @@ function delaiEffectif(delaiSecondes, session) {
  *                               mêmes garde-fous, seule la liste essayée change. Les résultats portent alors "source".
  * Renvoie { surSession(session), arreter() }.
  */
-function creerSelectionAuto({ reglages, champsAutorises = async () => null, agir, resultat = () => {}, journal = () => {}, pickPrioritaire = () => null }) {
+function creerSelectionAuto({ reglages, champsAutorises = /** @type {Rappel} */ (async () => null), agir, resultat = /** @type {Rappel} */ (() => {}), journal = /** @type {Rappel} */ (() => {}), pickPrioritaire = /** @type {Rappel} */ (() => null) }) {
   let derniere = null; // dernière session reçue
   let partie; // gameId de la sélection en cours
   const traitees = new Set(); // actions déjà prises en charge (une seule fois chacune)

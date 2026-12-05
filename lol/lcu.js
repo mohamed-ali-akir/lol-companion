@@ -125,6 +125,9 @@ function lireLockfile(dossierJeu) {
  * corps = texte (pour le JSON), brut = octets (pour les images), type = Content-Type.
  * Option corps : objet envoyé en JSON (par exemple { championId } pour la sélection des champions).
  * Se termine toujours, au plus tard après delaiTotalMs ; une réponse de plus de tailleMax octets est refusée.
+ * @param {{ port: any, motDePasse: any }} connexion
+ * @param {string} route
+ * @param {{ methode?: string, corps?: any, delaiTotalMs?: number, tailleMax?: number }} [options]
  */
 function appelerClient(
   { port, motDePasse },
@@ -388,7 +391,7 @@ function detailsDePartie(s) {
  * surPage({ page, parties, total, compte }) est appelée après chaque page (pour enregistrer et afficher la progression).
  * Renvoie { compte: { nom, tag }, total, pages, arret, plusAncienne }.
  */
-async function lireToutHistorique(dossierJeu, { taillePage = 50, maxPages = 400, surPage = () => {} } = {}) {
+async function lireToutHistorique(dossierJeu, { taillePage = 50, maxPages = 400, surPage = /** @type {Rappel} */ (() => {}) } = {}) {
   const connexion = lireLockfile(dossierJeu);
   const donnees = await lireJson(connexion, ROUTE_COMPTE);
   const compte = extraireInvocateur(donnees);

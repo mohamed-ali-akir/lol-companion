@@ -202,6 +202,7 @@ function nettoyerChat(image, { facteur = 3, adaptatif = true, part = 0.6, propor
   const L = largeur * f;
   const H = hauteur * f;
   const sortie = Buffer.alloc(L * H, 255);
+  /** @type {{ saturation?: number, luminosite: number, proportion?: number, teintes: number[][] }} */
   let reglages = { saturation, luminosite, teintes };
   if (adaptatif) {
     const reference = luminositeReference(image, { teintes, proportion });

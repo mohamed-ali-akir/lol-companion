@@ -138,6 +138,7 @@ function doitPrevenirReduction({ action, dejaPrevenu }) {
 /**
  * Modèle du menu de l'icône. main.js y branche les actions (clic) par "id".
  * La case "Acceptation auto" reflète le réglage actuel.
+ * @returns {import("electron").MenuItemConstructorOptions[]}
  */
 function modeleMenuIcone({ acceptationActive }) {
   return [
@@ -154,6 +155,7 @@ function modeleMenuIcone({ acceptationActive }) {
  * Sur Mac, ce sont ces menus qui font marcher les raccourcis : sans menu « Édition », Cmd+C, Cmd+V, Cmd+X, Cmd+A
  * et Cmd+Z ne font rien dans les champs de texte ; sans menu de l'appli, pas de Cmd+Q ni de Cmd+H.
  * Chaque ligne a un « role » d'Electron : il fait l'action et ajoute le raccourci habituel tout seul.
+ * @returns {import("electron").MenuItemConstructorOptions[]}
  */
 function modeleMenuMac(nomAppli = "LoL Companion") {
   return [

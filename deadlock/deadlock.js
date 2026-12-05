@@ -43,7 +43,7 @@ const MESSAGE_AUCUNE_PARTIE =
  */
 function creerDeadlock({
   lecteur, donnees, reglages, enregistrerReglages, jeu = J, ecran = null, maintenant = Date.now, intervalleMs = 5000, intervalleDirectMs = 30 * 1000,
-  journal = () => {}, surEtat = () => {},
+  journal = /** @type {Rappel} */ (() => {}), surEtat = /** @type {Rappel} */ (() => {}),
 }) {
   let compte; // compte Steam de ce PC (undefined : pas encore lu ; null : aucun)
   let suivi = null;

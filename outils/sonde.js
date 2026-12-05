@@ -19,7 +19,7 @@ const { telecharger } = require("../appli/internet.js");
 
 // JSON d'une adresse de deadlock-api.com, lu comme dans l'appli : délai et taille bornés (telecharger).
 const lireJsonDeadlock = async (adresse) =>
-  JSON.parse(await telecharger({ appeler: (...a) => fetch(...a), adresse, site: "deadlock-api.com", Erreur: Error, delaiMs: 30000 }));
+  JSON.parse(await telecharger({ appeler: (url, options) => fetch(url, options), adresse, site: "deadlock-api.com", Erreur: Error, delaiMs: 30000 }));
 
 // Lecteurs des sites, avec leur cache. Recréés avant un 2e essai (ré-audit, 04/12/2026) : sinon le 2e essai relisait
 // en cache la réponse du 1er (un 200 au contenu passager, comme un joueur sans historique ce jour-là) et ne servait à rien.

@@ -89,6 +89,7 @@ let quitteEnCours = false; // true quand on quitte vraiment (menu "Quitter") : l
 const DOSSIER_ASSETS = path.join(__dirname, "assets");
 
 // Journal sur le disque (journal.js) : créé quand l'appli est prête ; avant, les messages sont perdus.
+/** @type {{ ecrire: Rappel }} */
 let journal = { ecrire: () => {} };
 
 /** Écrit dans le journal (journal.txt) seulement ; signalerErreur écrit aussi dans le terminal (npm start). */
