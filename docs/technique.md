@@ -65,7 +65,8 @@ cache de 3 h, 20 s d'attente au plus, réponse de 16 Mo au plus, messages d'erre
   `GET https://a1.lolalytics.com/mega/?ep=build-team&patch=<patch>&c=<champion>&lane=<voie>…` (ses synergies).
   Pour le risque d'être contré (07/12/2026, accord du propriétaire) : la page du build des **candidats** qui peuvent
   encore entrer dans le top 5, sur ton poste (`/lol/<champion>/build/?lane=<voie>`, la même que l'onglet Build), 10
-  au plus par draft et 3 à la fois, cache de 3 h.
+  au plus par draft et 3 à la fois, cache de 3 h. Ordre de pick (07/12/2026) : la même page pour chaque champion
+  survolé par ton équipe (5 au plus), dans la même file de 3 lectures.
   Seuls des noms de champions, de postes et le patch sont envoyés ; aucun pseudo n'est lu.
 
 En plus, l'appli s'abonne en **WebSocket** (`wss://127.0.0.1:<port>/`, protocole WAMP) aux événements du client :
@@ -142,6 +143,13 @@ inattendu n'est jamais une raison de planter, l'appli affiche ce qu'elle a.
   plus, 3 à la fois). Les propositions s'affichent d'abord sans ce risque, puis sont mises à jour ; une page
   illisible n'enlève rien au candidat. Vérifié sur les vraies pages (07/12/2026) : σ_vrai d'Ahri milieu 1,35 %,
   Yasuo 2,53 %.
+- **Ordre de pick** (`ordre-pick.js`, suivi `creerConseilOrdre` de `draft.js`, 07/12/2026, d'après la vidéo de
+  MachineLoLing « who should pick first ») : survols de ton équipe pas encore verrouillés (`championPickIntent`, ou
+  champion d'une action pick en cours), avec leur rang dans l'ordre de pick restant ; champion banni ou déjà pris
+  ignoré. Risque d'être contré de chacun sur son poste (même calcul que ci-dessus). On cherche la paire « A pick avant
+  B mais A a le plus de risque en plus » ; échange proposé si l'écart atteint 10 points (`SEUIL_ECHANGE`). Suivi
+  séparé du conseiller (les survols changent souvent : un survol ne relance pas tout le calcul), canal en lecture
+  seule `draft:ordre` (main vers la page), compteur de génération contre les résultats périmés. Aucun pseudo lu.
 - **Lecture de la partie** (`jeu.js`) : pendant une partie sur la Faille (carte 11 dans `/lol-gameflow/v1/session`),
   les chronos des sorts lisent le jeu toutes les secondes avec l'API officielle « Live Client Data » que le jeu ouvre
   sur ton PC (`GET https://127.0.0.1:2999/liveclientdata/allgamedata` → `gameData.gameTime`, `allPlayers`, sans mot de
@@ -355,6 +363,7 @@ lol-companion/
 │   ├── challenge.js      # Challenge Arena : top 3 avec tous les champions (progression, prochain champion, liste du pick)
 │   ├── draft.js          # Conseiller de draft : picks verrouillés, score (matchups, synergies, confort, risque), suivi
 │   ├── blindabilite.js   # Risque d'être contré : écart-type débruité des matchups, loi normale, effet centré (testé)
+│   ├── ordre-pick.js     # Ordre de pick entre alliés : survols, rangs, échange conseillé (testé)
 │   ├── build.js          # Build : classement des objets, page de runes, set d'objets, logique automatique
 │   ├── stats-build.js    # Stats de build d'un champion : mode (la Faille, sauf en Arena), rôle, OP.GG, Lolalytics, set Rank 1 (testé)
 │   ├── runes.js          # Runes : page « LoL Companion », runes recommandées par Riot (secours)
