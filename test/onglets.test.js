@@ -241,3 +241,27 @@ test("dernière partie : une tuile montre la valeur, la flèche de tendance et l
   const neuve = executer(c, 'tuileMesure({ nom: "Vision", valeur: 1.2, decimales: 1, tendance: null })');
   assert.match(texteDe(neuve), /moyenne après quelques parties/);
 });
+
+// --- Sélection : risque d'être contré (blindabilité) dans le conseiller de draft --------------------
+
+test("sélection : raison « risque d'être contré » en texte (jamais en HTML), attente du deuxième temps annoncée", () => {
+  const c = charger(["onglets/onglets.js", "onglets/selection.js"]);
+  assert.strictEqual(executer(c, `texteRaison({ type: "blind", effet: 0.012, risque: 0.08 })`), "+1,2 sûr en premier pick (8 % de risque)");
+  assert.strictEqual(executer(c, `texteRaison({ type: "blind", effet: -0.009, risque: 0.214 })`), "−0,9 facile à contrer (21 % de risque)");
+  const conseil = {
+    etat: "pret",
+    role: "middle",
+    patch: "16.23",
+    blind: "calcul",
+    manquants: [],
+    propositions: [{ id: 103, nom: "<img src=x onerror=alert(1)>", score: 0.53, base: 0.52, raisons: [{ type: "blind", id: 103, nom: "Ahri", effet: 0.01, risque: 0.08 }] }],
+  };
+  executer(c, `afficherConseilDraft(${JSON.stringify(conseil)})`);
+  const bloc = c.elements.get("conseilDraftResultat");
+  const textes = JSON.stringify(bloc.enfants.map((e) => [e.textContent, ...e.enfants.flatMap((l) => l.enfants.map((x) => [x.textContent, x.title]))]));
+  assert.match(textes, /Calcul du risque d'être contré/);
+  assert.match(textes, /sûr en premier pick/);
+  assert.match(textes, /onerror/); // le nom est affiché tel quel, comme du texte (textContent), pas interprété
+  executer(c, `afficherConseilDraft(${JSON.stringify({ ...conseil, blind: "pret" })})`);
+  assert.doesNotMatch(JSON.stringify(bloc.enfants.map((e) => e.textContent)), /Calcul du risque/);
+});

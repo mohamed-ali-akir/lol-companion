@@ -46,7 +46,7 @@ relance les tests.
 | Commande | Rôle |
 |---|---|
 | `npm start` | Lance l'appli |
-| `npm test` | Lance les tests (661, dont 2 seulement sur Mac ; les types y sont vérifiés) |
+| `npm test` | Lance les tests (684, dont 2 seulement sur Mac ; les types y sont vérifiés) |
 | `npm run typecheck` | Vérifie les types du code JavaScript (`checkJs` + commentaires JSDoc, `jsconfig.json` et `src/jsconfig.json`) sans le migrer en TypeScript ; `npm test` le lance aussi |
 | `npm run build` | Crée l'installateur dans `dist/` (sans le publier) |
 | `npm run build:local` | Installateur **de test** pour ce PC : numéro `version suivante-local.N` (ex. `1.4.1-local.2`), jamais celui d'une version publiée ; la mise à jour automatique ne l'écrase pas, la vraie version suivante le remplacera |

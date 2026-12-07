@@ -3,6 +3,13 @@
 Ce qui change d'une version à l'autre, du plus récent au plus ancien. Le détail technique de chaque choix est dans
 le [README](README.md) et dans l'historique Git.
 
+## Prochaine version
+- **Conseiller de draft · risque d'être contré** : quand tu choisis avant tes adversaires, le conseiller tient compte
+  du risque que ton champion se fasse contrer. Un champion dont les résultats varient beaucoup d'un adversaire à
+  l'autre (Yasuo milieu : 21 % de risque par adversaire) descend, un champion sûr (Ahri : 8 %) monte, de 3 points au
+  plus : « +1,2 sûr en premier pick (8 % de risque) ». Les propositions s'affichent tout de suite, puis se mettent à
+  jour une à trois secondes plus tard. Idée tirée des vidéos de MachineLoLing sur la « blindabilité ».
+
 ## 1.5.3 (31/10/2026)
 - **Deadlock · nouvel onglet « En partie »** : les objets à acheter contre l'équipe adverse (résistance à l'esprit ou
   aux balles, anti-soin, contre les tanks, contre les contrôles), choisis parmi ceux que ton héros achète le plus, avec

@@ -309,3 +309,27 @@ test("voie habituelle : lue dans l'en-tête de la page (Riot ne la donne plus), 
   assert.strictEqual(voie("constructor"), null, "nom du prototype : rien");
   assert.strictEqual(L.extraireDonnees(pageQwik(HWEI)).voieHabituelle, null, "pas d'en-tête : rien");
 });
+
+test("lignes de matchups (blindabilité) : fractions, popularité en poids, lignes abîmées ignorées", () => {
+  const l = L.lignesMatchups([[517, 54.08, 4.33, -0.42, 5.01, 21909], [1, "?", 0, 1, 1, 10], [2, 50, 0, 1, 1, 0], [3, 50, 0, 1, -1, 10], "x", null]);
+  assert.strictEqual(l.length, 1);
+  assert.ok(Math.abs(l[0].delta + 0.0042) < 1e-9 && Math.abs(l[0].victoire - 0.5408) < 1e-9 && Math.abs(l[0].poids - 0.0501) < 1e-9);
+  assert.strictEqual(l[0].parties, 21909);
+  assert.deepStrictEqual(L.lignesMatchups(undefined), []);
+});
+
+test("matchups d'un candidat : même page (et même cache) que son build sur cette voie, 5 rôles adverses", async () => {
+  const enemy = { top: [[86, 53, 5, 0.96, 3.7, 16252]], middle: [[517, 54, 4, -0.42, 5, 21909]], support: [], inconnu: [[1, 1, 1, 1, 1, 1]] };
+  const site = fauxSite([{ status: 200, texte: pageQwik({ ...HWEI, enemy }) }]);
+  const lecteur = L.creerLecteurLolalytics({ appeler: site.appeler });
+  const tables = await lecteur.matchupsCandidat({ alias: "Hwei", role: "middle" });
+  assert.strictEqual(site.appels[0].url, "https://lolalytics.com/lol/hwei/build/?lane=middle");
+  assert.strictEqual(site.appels[0].options.headers["User-Agent"], L.IDENTITE);
+  assert.deepStrictEqual([...tables.keys()], ["top", "middle", "utility"]);
+  assert.strictEqual(tables.get("middle")[0].parties, 21909);
+  await lecteur.analyser(DEMANDE); // le build du même champion sur la même voie : page déjà lue
+  assert.strictEqual(site.appels.length, 1);
+  await assert.rejects(lecteur.matchupsCandidat({ alias: "Hwei", role: "toString" }), /Rôle inconnu/);
+  const sans = L.creerLecteurLolalytics({ appeler: fauxSite([{ status: 200, texte: pageQwik(HWEI) }]).appeler });
+  await assert.rejects(sans.matchupsCandidat({ alias: "Hwei", role: "middle" }), /Matchups introuvables/);
+});

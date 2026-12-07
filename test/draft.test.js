@@ -166,3 +166,135 @@ test("suivi : un ancien calcul plus lent n'écrase pas le nouveau", async () => 
   assert.strictEqual(prets.length, 1);
   assert.deepStrictEqual(prets[0].propositions.map((p) => p.id), [10]);
 });
+
+// --- Blindabilité : deuxième temps du calcul (risque d'être contré par les adversaires à venir) -------------
+
+const ROLES_CLIENT = ["top", "jungle", "middle", "bottom", "utility"];
+/** Matchups d'un candidat : écart ± ecart sur les 5 rôles adverses (parties énormes : pas de bruit). */
+const tablesEcart = (ecart) =>
+  new Map(ROLES_CLIENT.map((r) => [r, [1, -1, 1, -1, 1, -1].map((s) => ({ delta: s * ecart, victoire: 0.5, parties: 1e12, poids: 1 }))]));
+
+function conseillerBlind({ echecs = new Set(), ecarts = {}, retard = 0, adversairesConnus = {}, tablesPour = () => null } = {}) {
+  const envois = [];
+  const lectures = [];
+  let enCours = 0;
+  let pic = 0;
+  const base = new Map(Array.from({ length: 15 }, (_, i) => [i + 1, { tauxVictoire: 0.53 - i * 0.001, parties: 1e12 }]));
+  const lecteur = {
+    tierlist: async () => ({ patch: "16.23", lignes: base }),
+    matchups: async () => new Map(),
+    synergies: async () => new Map(),
+    roleHabituel: async ({ alias }) => adversairesConnus[alias] || null,
+    matchupsCandidat: async ({ alias, role }) => {
+      lectures.push([alias, role]);
+      enCours += 1;
+      pic = Math.max(pic, enCours);
+      await new Promise((r) => setTimeout(r, retard));
+      enCours -= 1;
+      if (echecs.has(alias) || echecs.has("tout")) throw new Error("page changée");
+      return tablesPour(alias) || tablesEcart(ecarts[alias] ?? 0.005);
+    },
+  };
+  const noms = new Map([...Array.from({ length: 15 }, (_, i) => [i + 1, `C${i + 1}`]), [238, "Zed"], [157, "Yasuo"], [64, "LeeSin"]]);
+  const conseiller = D.creerConseillerDraft({
+    actif: () => true,
+    lecteur,
+    alias: async () => noms,
+    jouables: async () => null,
+    envoyer: (e) => envois.push(e),
+  });
+  return { conseiller, envois, lectures, pic: () => pic };
+}
+
+test("blind : deux temps (propositions tout de suite, puis risque) ; champion exposé descendu, sûr remonté", async () => {
+  const b = conseillerBlind({ ecarts: { C1: 0.04 } }); // C1 : meilleur taux, mais très exposé
+  await b.conseiller.surSession(session());
+  assert.deepStrictEqual(b.envois.map((e) => e.etat), ["calcul", "pret", "pret"]);
+  assert.strictEqual(b.envois[1].blind, "calcul");
+  assert.strictEqual(b.envois[1].propositions[0].id, 1);
+  const fin = b.envois[2];
+  assert.strictEqual(fin.blind, "pret");
+  assert.ok(!fin.propositions.slice(0, 3).some((p) => p.id === 1), "C1 doit descendre");
+  const raisonC1 = D.conseillerDraft({ base: new Map([[1, { tauxVictoire: 0.53, parties: 1e12 }]]), candidats: [1], blind: new Map([[1, { effet: -0.02, risque: 0.6 }]]) })[0].raisons[0];
+  assert.deepStrictEqual(raisonC1, { type: "blind", id: 1, effet: -0.02, risque: 0.6 });
+  for (const p of fin.propositions) {
+    assert.ok(Number.isFinite(p.score));
+    const r = p.raisons.find((x) => x.type === "blind");
+    if (r) assert.ok(r.risque >= 0 && r.risque <= 1);
+  }
+  assert.ok(b.lectures.every(([, role]) => role === "middle"));
+});
+
+test("blind : 10 pages au plus par draft, 3 à la fois", async () => {
+  const b = conseillerBlind({ retard: 3 });
+  await b.conseiller.surSession(session());
+  assert.ok(b.lectures.length <= 10 && b.lectures.length >= 5, `${b.lectures.length} pages`);
+  assert.ok(b.pic() <= 3, `pic ${b.pic()}`);
+});
+
+test("blind : pages en échec -> premier classement gardé, scores finis, rien de « manquant » en plus", async () => {
+  const b = conseillerBlind({ echecs: new Set(["tout"]) });
+  await b.conseiller.surSession(session());
+  const [premier, fin] = b.envois.filter((e) => e && e.etat === "pret");
+  assert.strictEqual(fin.blind, "indisponible");
+  assert.deepStrictEqual(fin.propositions.map((p) => p.id), premier.propositions.map((p) => p.id));
+  assert.ok(fin.propositions.every((p) => Number.isFinite(p.score)));
+  assert.deepStrictEqual(fin.manquants, []);
+
+  const une = conseillerBlind({ echecs: new Set(["C1"]), ecarts: { C2: 0.04 } });
+  await une.conseiller.surSession(session());
+  assert.strictEqual(une.envois.at(-1).blind, "pret");
+  assert.ok(!une.envois.at(-1).propositions.find((p) => p.id === 1).raisons.some((r) => r.type === "blind"));
+});
+
+test("blind : 5 adversaires verrouillés -> pas de deuxième temps ni de page lue", async () => {
+  const s = session({ actions: [pick(5, 238), pick(6, 157)] });
+  s.theirTeam = [5, 6, 7, 8, 9].map((cellId) => ({ cellId, championId: 0 }));
+  s.actions = [[pick(5, 238), pick(6, 157), pick(7, 64), pick(8, 103), pick(9, 99)]];
+  const b = conseillerBlind();
+  await b.conseiller.surSession(s);
+  assert.deepStrictEqual(b.envois.map((e) => e.etat), ["calcul", "pret"]);
+  assert.strictEqual(b.envois[1].blind, null);
+  assert.deepStrictEqual(b.lectures, []);
+});
+
+test("blind : le rôle déjà pris par un adversaire ne compte plus (son matchup le remplace)", async () => {
+  // C1 n'est exposé que face aux milieux adverses. Zed (milieu) est verrouillé : C1 ne doit plus perdre de points.
+  const tables = new Map(ROLES_CLIENT.map((r) => [r, tablesEcart(r === "middle" ? 0.04 : 0.005).get(r)]));
+  const tablesPour = (alias) => (alias === "C1" ? tables : null);
+  const effetC1 = (envoi) => (envoi.propositions.find((p) => p.id === 1)?.raisons.find((r) => r.type === "blind") || { effet: 0 }).effet;
+  // Zed reconnu au milieu : le milieu adverse est pris, C1 n'est plus exposé à rien -> pas de malus.
+  const connu = conseillerBlind({ adversairesConnus: { Zed: "middle" }, tablesPour });
+  await connu.conseiller.surSession(session({ actions: [pick(5, 238)] }));
+  assert.strictEqual(connu.envois.at(-1).blind, "pret");
+  assert.ok(Math.abs(effetC1(connu.envois.at(-1))) < 1e-9);
+  assert.strictEqual(connu.envois.at(-1).propositions[0].id, 1);
+  // Rôle de Zed inconnu : les 5 rôles restent à venir (prudence) -> C1 perd des points.
+  const inconnu = conseillerBlind({ tablesPour });
+  await inconnu.conseiller.surSession(session({ actions: [pick(5, 238)] }));
+  assert.ok(effetC1(inconnu.envois.at(-1)) < -0.005 || !inconnu.envois.at(-1).propositions.some((p) => p.id === 1));
+});
+
+test("blind : drafts qui changent vite -> 3 lectures à la fois au plus, pages des anciennes drafts non lues", async () => {
+  const b = conseillerBlind({ retard: 20 });
+  const calculs = [b.conseiller.surSession(session())];
+  await new Promise((r) => setTimeout(r, 2));
+  calculs.push(b.conseiller.surSession(session({ bans: [1] })));
+  await new Promise((r) => setTimeout(r, 2));
+  calculs.push(b.conseiller.surSession(session({ bans: [1, 2] })));
+  await Promise.all(calculs);
+  assert.ok(b.pic() <= 3, `pic ${b.pic()}`);
+  assert.ok(b.lectures.length <= 10 + 3 * 2, `${b.lectures.length} pages`); // dernière draft + celles déjà lancées
+  assert.strictEqual(b.envois.at(-1).blind, "pret");
+});
+
+test("blind : une nouvelle draft pendant le deuxième temps -> l'ancien résultat n'est jamais envoyé", async () => {
+  const b = conseillerBlind({ retard: 20 });
+  const ancien = b.conseiller.surSession(session());
+  await new Promise((r) => setTimeout(r, 5)); // le premier temps est envoyé, les pages sont en cours de lecture
+  const nouveau = b.conseiller.surSession(session({ bans: [1] }));
+  await Promise.all([ancien, nouveau]);
+  const prets = b.envois.filter((e) => e && e.etat === "pret");
+  assert.ok(prets.slice(1).every((e) => !e.propositions.some((p) => p.id === 1)), "rien de l'ancienne draft après la nouvelle");
+  assert.strictEqual(prets.at(-1).blind, "pret");
+});

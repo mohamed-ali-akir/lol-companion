@@ -49,6 +49,7 @@
       "appli/stockage.js",
       "lol/acceptation.js",
       "lol/adversaires.js",
+      "lol/blindabilite.js",
       "lol/build.js",
       "lol/challenge.js",
       "lol/champions.js",

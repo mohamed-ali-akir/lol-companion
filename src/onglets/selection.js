@@ -174,6 +174,8 @@ const pourcentageFr = (fraction) => `${(fraction * 100).toFixed(1).replace(".", 
 function texteRaison(r) {
   if (r.type === "contre") return `${pointsSignes(r.effet)} contre ${r.nom}`;
   if (r.type === "avec") return `${pointsSignes(r.effet)} avec ${r.nom}`;
+  // Risque d'être contré par les adversaires qui n'ont pas encore choisi (blindabilite.js).
+  if (r.type === "blind") return `${pointsSignes(r.effet)} ${r.effet >= 0 ? "sûr en premier pick" : "facile à contrer"} (${Math.round(r.risque * 100)} % de risque)`;
   return `${pointsSignes(r.effet)} tes parties`;
 }
 
@@ -214,10 +216,19 @@ function afficherConseilDraft(conseil) {
       const raisons = document.createElement("span");
       raisons.className = "conseil-raisons";
       raisons.textContent = p.raisons.length ? p.raisons.map(texteRaison).join(" · ") : "aucun effet notable de la draft";
+      if (p.raisons.some((r) => r.type === "blind")) {
+        raisons.title = "Risque d'être contré : écart entre ses matchups (débruité) face aux adversaires qui n'ont pas encore choisi";
+      }
       ligne.append(nom, score, raisons);
       liste.append(ligne);
     }
     elements.push(liste);
+    if (conseil.blind === "calcul") {
+      const attente = document.createElement("p");
+      attente.className = "texte-vide";
+      attente.textContent = "Calcul du risque d'être contré…";
+      elements.push(attente);
+    }
     if (conseil.manquants && conseil.manquants.length) {
       const note = document.createElement("p");
       note.className = "texte-vide";
