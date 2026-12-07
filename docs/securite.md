@@ -14,7 +14,8 @@ Ce que l'appli fait et ne fait pas, ce qu'elle envoie sur Internet, et ce qu'ell
 - L'appli parle au client League sur `127.0.0.1`. Le certificat auto-signé du client est accepté **seulement** pour
   ces appels (agent HTTPS dédié), jamais pour le reste.
 - **Seules connexions à Internet** (décision du propriétaire, 02/10/2026) : les statistiques de builds d'OP.GG et de
-  Lolalytics et celles du conseiller de draft (Lolalytics), seulement si tu les actives (désactivé par défaut), et
+  Lolalytics et celles du conseiller de draft (Lolalytics ; depuis le 07/12/2026, aussi la page du build de 10
+  candidats au plus par draft, pour le risque d'être contré), seulement si tu les actives (désactivé par défaut), et
   celles des augments (arammayhem.com en ARAM Mayhem, Lolalytics en Arena), actives d'office pendant ces modes (décisions du 17/10/2026 et du 19/10/2026). Lecture seule, depuis le processus principal, certificats vérifiés
   normalement, et seuls le champion, le rôle, le mode et la langue sont envoyés : jamais ton Riot ID ni rien de
   personnel (le set « Champion Rank 1 » n'envoie plus ni ton serveur ni le Riot ID des meilleurs joueurs depuis le

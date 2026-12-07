@@ -12,7 +12,7 @@ Le détail de chaque onglet et de chaque fonction, avec une capture par onglet.
 | **Niveau** | Le calculateur : parties, heures et jours restants avant ton niveau visé, pour 4 modes, et ta courbe de progression |
 | **Stats** | Taux de victoire et KDA par champion et par mode, meilleurs champions, moments où tu gagnes le plus (30 jours ou tout), import de tout ton historique, temps passé sur LoL depuis la création du compte |
 | **Maîtrise** | Les champions les plus proches du niveau suivant (points et marques manquants, ≈ parties restantes), tes plus joués, la liste complète |
-| **Sélection** | Conseiller de draft (les 5 meilleurs champions pour la draft en cours, avec la raison) et pick/ban automatiques par rôle |
+| **Sélection** | Conseiller de draft (les 5 meilleurs champions pour la draft en cours, avec la raison, et le **risque d'être contré** quand tu choisis tôt) et pick/ban automatiques par rôle |
 | **Challenge** | Challenge Arena : faire un top 3 avec tous les champions, dans l'ordre alphabétique. Faits, restants, barre de progression, prochain champion, et pick automatique du prochain champion en Arena |
 | **Build** | Build de ton champion (Lolalytics + OP.GG) : page de runes, set d'objets et sorts créés pour toi, set « Champion Rank 1 », chronos des sorts adverses, consultation du build de n'importe quel champion |
 | **Paramètres** | Accepter automatiquement les parties, mises à jour, dossier du jeu, relancer l'assistant de démarrage |
@@ -100,6 +100,10 @@ Le détail de chaque onglet et de chaque fonction, avec une capture par onglet.
   champion à ton poste (Lolalytics, Émeraude et plus), corrigé par chaque **adversaire** (matchup) et chaque **allié**
   (synergie) verrouillés, plus un petit bonus selon **tes** parties sur ce champion (± 2 points au plus). Jamais un
   champion banni ou déjà pris. Il ne fait que proposer.
+  **Risque d'être contré** (07/12/2026) : tant que des adversaires n'ont pas choisi, un champion dont les résultats
+  varient beaucoup d'un adversaire à l'autre risque d'être contré (Yasuo milieu : 21 % par adversaire, Ahri : 8 %).
+  Le conseiller l'ajoute au score (± 3 points au plus) et l'affiche : « +1,2 sûr en premier pick (8 % de risque) ».
+  Idée et méthode : vidéos de MachineLoLing sur la « blindabilité » ; détail dans [technique.md](technique.md).
 - **Pick et ban automatiques** (Sélection, désactivés par défaut, ⚠ contraires aux règles de Riot : voir
   [Sécurité](securite.md#sécurité)) : quand c'est **ton** tour, l'appli verrouille ton champion après **10 s** (ban : **5 s**),
   réglables. 3 choix dans l'ordre (si le 1er est banni ou déjà pris, le 2e, puis le 3e), une liste par rôle (Haut,

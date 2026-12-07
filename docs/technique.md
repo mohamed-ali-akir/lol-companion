@@ -63,6 +63,9 @@ cache de 3 h, 20 s d'attente au plus, réponse de 16 Mo au plus, messages d'erre
   la tier list de ton poste (`/lol/tierlist/?lane=<voie>` : taux de victoire et parties de chaque champion), la page
   de chaque adversaire verrouillé (son tableau `enemy` : ses matchups par voie) et, pour chaque allié verrouillé,
   `GET https://a1.lolalytics.com/mega/?ep=build-team&patch=<patch>&c=<champion>&lane=<voie>…` (ses synergies).
+  Pour le risque d'être contré (07/12/2026, accord du propriétaire) : la page du build des **candidats** qui peuvent
+  encore entrer dans le top 5, sur ton poste (`/lol/<champion>/build/?lane=<voie>`, la même que l'onglet Build), 10
+  au plus par draft et 3 à la fois, cache de 3 h.
   Seuls des noms de champions, de postes et le patch sont envoyés ; aucun pseudo n'est lu.
 
 En plus, l'appli s'abonne en **WebSocket** (`wss://127.0.0.1:<port>/`, protocole WAMP) aux événements du client :
@@ -126,6 +129,19 @@ inattendu n'est jamais une raison de planter, l'appli affiche ce qu'elle a.
   par 5 victoires + 5 défaites fictives, + 0,05 point par partie jouée (20 au plus), borné à ± 2 points. Recalcul
   seulement quand la draft change (nouveau pick, ban) ; un calcul plus ancien et plus lent n'écrase jamais le
   nouveau. Si les données d'un adversaire manquent, il n'est pas compté et l'appli le dit.
+- **Risque d'être contré** (`blindabilite.js`, 07/12/2026, d'après les vidéos de MachineLoLing sur la
+  « blindabilité ») : deuxième temps du calcul, tant que des adversaires n'ont pas choisi. Pour chaque rôle adverse
+  encore à venir (les 5 moins la voie habituelle des adversaires verrouillés), on lit les matchups du candidat sur ton
+  poste (tableau `enemy` : delta 2 d_i, taux p_i, parties n_i, popularité w_i) :
+  σ²_vrai = Σ w_i (d_i − μ)² / Σ w_i − Σ w_i p_i (1 − p_i) / n_i / Σ w_i (on retire le bruit de la loi binomiale ;
+  jamais négatif). Risque affiché = 1 − Π (1 − Φ((−2 % − μ) / σ_vrai)) sur les rôles à venir. Effet sur le score :
+  si l'adversaire choisit, parmi 3 champions, celui qui te contre le mieux, il gagne en moyenne
+  σ_vrai × 3 / (2 √π) (espérance du maximum de 3 lois normales) ; on en prend la moitié (tous les joueurs ne
+  contre-choisissent pas), on additionne les rôles, puis on centre sur la médiane des candidats lus et on borne à
+  ± 3 points. Seuls les candidats qui peuvent encore entrer dans le top 5 sont lus (score ≥ 5e − 6 points, 10 au
+  plus, 3 à la fois). Les propositions s'affichent d'abord sans ce risque, puis sont mises à jour ; une page
+  illisible n'enlève rien au candidat. Vérifié sur les vraies pages (07/12/2026) : σ_vrai d'Ahri milieu 1,35 %,
+  Yasuo 2,53 %.
 - **Lecture de la partie** (`jeu.js`) : pendant une partie sur la Faille (carte 11 dans `/lol-gameflow/v1/session`),
   les chronos des sorts lisent le jeu toutes les secondes avec l'API officielle « Live Client Data » que le jeu ouvre
   sur ton PC (`GET https://127.0.0.1:2999/liveclientdata/allgamedata` → `gameData.gameTime`, `allPlayers`, sans mot de
@@ -337,7 +353,8 @@ lol-companion/
 │   ├── acceptation.js    # Acceptation automatique + détection du premier plan
 │   ├── selection.js      # Pick et ban automatiques (rôle, listes, champions disponibles, délais)
 │   ├── challenge.js      # Challenge Arena : top 3 avec tous les champions (progression, prochain champion, liste du pick)
-│   ├── draft.js          # Conseiller de draft : picks verrouillés, score (matchups, synergies, confort), suivi
+│   ├── draft.js          # Conseiller de draft : picks verrouillés, score (matchups, synergies, confort, risque), suivi
+│   ├── blindabilite.js   # Risque d'être contré : écart-type débruité des matchups, loi normale, effet centré (testé)
 │   ├── build.js          # Build : classement des objets, page de runes, set d'objets, logique automatique
 │   ├── stats-build.js    # Stats de build d'un champion : mode (la Faille, sauf en Arena), rôle, OP.GG, Lolalytics, set Rank 1 (testé)
 │   ├── runes.js          # Runes : page « LoL Companion », runes recommandées par Riot (secours)
