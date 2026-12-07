@@ -11,6 +11,7 @@
  * Pas livrée dans l'appli (absente de build.files). Code de sortie : 0 si tout va bien, 1 sinon.
  */
 const { creerLecteurLolalytics } = require("../sites/lolalytics.js");
+const { profilBlind, ROLES } = require("../lol/blindabilite.js");
 const { creerLecteurOpgg } = require("../sites/opgg.js");
 const { creerLecteurArammayhem } = require("../sites/arammayhem.js");
 const { creerLecteurDeadlock } = require("../deadlock/deadlock-api.js");
@@ -76,6 +77,14 @@ const VERIFICATIONS = [
     const m = await lolalytics.matchups({ alias: "Zed", role: "middle" });
     exiger(m.size > 20, `${m.size} matchups seulement`);
     return `${m.size} matchups`;
+  }],
+  ["Lolalytics : matchups d'Ahri Milieu contre les 5 rôles (risque d'être contré)", async () => {
+    const tables = await lolalytics.matchupsCandidat({ alias: "Ahri", role: "middle" });
+    exiger(tables.size === 5, `${tables.size} rôles adverses seulement`);
+    const profil = profilBlind(tables, ROLES);
+    exiger(profil && profil.roles === 5, "écart-type illisible pour un rôle");
+    exiger(profil.risque > 0 && profil.risque < 0.9, `risque improbable : ${profil.risque}`);
+    return `${[...tables.values()].reduce((s, l) => s + l.length, 0)} matchups, risque ${Math.round(profil.risque * 100)} %`;
   }],
   ["Lolalytics : page Arena d'Ahri (augments, objets prismatiques, build)", async () => {
     const r = await lolalytics.arena({ alias: "Ahri" });

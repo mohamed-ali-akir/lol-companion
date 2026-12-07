@@ -163,6 +163,21 @@ function tableDuels(lignes) {
   return table;
 }
 
+/**
+ * Lignes de matchups [id, % victoire, delta 1, delta 2, % sélection, parties] -> [{ delta, victoire, parties, poids }]
+ * en fractions (blindabilite.js). Une ligne abîmée est ignorée ; poids = popularité de l'adversaire (% sélection).
+ */
+function lignesMatchups(lignes) {
+  const sortie = [];
+  for (const l of Array.isArray(lignes) ? lignes : []) {
+    if (!Array.isArray(l)) continue;
+    const [, victoire, , delta2, selection, parties] = l;
+    if (![victoire, delta2, selection, parties].every(Number.isFinite) || !(parties > 0) || selection < 0) continue;
+    sortie.push({ delta: delta2 / 100, victoire: victoire / 100, parties, poids: selection / 100 });
+  }
+  return sortie;
+}
+
 const nombre = (n) => (Number.isFinite(n) && n >= 0 ? n : 0);
 
 /**
@@ -357,6 +372,24 @@ function creerLecteurLolalytics({ appeler = (url, options) => fetch(url, options
     return tableDuels(enemy[voie]);
   }
 
+  /**
+   * Matchups d'un CANDIDAT joué sur la voie `role`, contre les 5 rôles adverses (blindabilité, draft.js).
+   * Même page que son build sur cette voie (adresseBuild, même cache de 3 h) : quand le joueur le verrouille,
+   * l'onglet Build ne la retélécharge pas. -> Map rôle du client -> [{ delta, victoire, parties, poids }].
+   */
+  async function matchupsCandidat({ alias, role }) {
+    if (!VOIES[role]) throw new ErreurLolalytics("Rôle inconnu.");
+    const enemy = (await donneesChampion({ alias, role, mode: "ranked" })).enemy;
+    const tables = new Map();
+    if (enemy && typeof enemy === "object") {
+      for (const [roleAdverse, voie] of Object.entries(VOIES)) {
+        if (Array.isArray(enemy[voie])) tables.set(roleAdverse, lignesMatchups(enemy[voie]));
+      }
+    }
+    if (tables.size === 0) throw new ErreurLolalytics("Matchups introuvables sur Lolalytics.");
+    return tables;
+  }
+
   /** Synergies d'un allié (sur son rôle roleAllie) avec les champions de la voie `role` : Map id -> { delta, parties }. */
   function synergies({ alias, roleAllie, role, patch }) {
     const nom = nomLolalytics(alias);
@@ -402,7 +435,7 @@ function creerLecteurLolalytics({ appeler = (url, options) => fetch(url, options
     return (await donneesChampion({ alias, role: null, mode: "ranked" })).voieHabituelle;
   }
 
-  return { analyser, tierlist, matchups, synergies, arena, analyserArena, roleHabituel };
+  return { analyser, tierlist, matchups, matchupsCandidat, synergies, arena, analyserArena, roleHabituel };
 }
 
 module.exports = {
@@ -414,6 +447,7 @@ module.exports = {
   extraireDonnees,
   lignesTierlist,
   tableDuels,
+  lignesMatchups,
   optionsEmplacement,
   analyseDepuisDonnees,
   adresseArena,
