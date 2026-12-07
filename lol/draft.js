@@ -11,12 +11,18 @@
  * il ne compte que l'effet du duo. Chaque effet est atténué quand il repose sur peu de parties (n / (n + 1 000)),
  * et le taux de base aussi (ramené vers 50 % pour un champion peu joué à ce poste, n / (n + 5 000)).
  * Enfin, un petit bonus « confort » selon tes propres parties sur ce champion (borné à ± 2 points).
+ * Blindabilité (07/12/2026, blindabilite.js) : tant que des adversaires n'ont pas choisi, un champion dont les
+ * matchups varient beaucoup risque d'être contré. Deuxième temps du calcul : les propositions s'affichent d'abord
+ * sans ce risque, puis la page des candidats qui peuvent encore entrer dans le top 5 est lue (10 au plus, 3 à la
+ * fois), et l'effet « risque d'être contré » (± 3 points au plus, centré) est ajouté.
  *
  * Sources (lolalytics.js, Émeraude et plus, patch en cours) : tier list de ton poste (1 page), page de chaque
- * adversaire verrouillé (ses matchups), synergies de chaque allié verrouillé (API build-team). Cache de 3 h.
+ * adversaire verrouillé (ses matchups), synergies de chaque allié verrouillé (API build-team), page du build des
+ * meilleurs candidats sur ton poste (blindabilité ; la même que l'onglet Build lira si tu le prends). Cache de 3 h.
  * Ce qui est envoyé : seulement des noms de champions et de postes. Aucun pseudo n'est lu ni affiché.
  */
 const { monRole, championsIndisponibles, ROLES } = require("./selection.js");
+const { rolesRestants, profilBlind, effetsBlind, candidatsALire, creerFile } = require("./blindabilite.js");
 
 const PARTIES_MIN_BASE = 1000; // un champion rarement joué à ce poste n'est pas proposé (taux trop incertain)
 const ATTENUATION = 1000; // effet × n / (n + 1000) : 1 000 parties -> moitié de l'effet
@@ -97,9 +103,10 @@ const basePrudente = ({ tauxVictoire, parties }) => 0.5 + (tauxVictoire - 0.5) *
  *  adversaires: [{ id, table }] table = Map candidat -> { delta, parties } vue de l'ADVERSAIRE
  *  allies     : [{ id, table }] table = Map candidat -> { delta, parties } (synergie)
  *  confort    : Map id -> bonus
- * -> [{ id, score, base, raisons: [{ type: "contre" | "avec" | "confort", id, effet }] }], meilleur d'abord.
+ *  blind      : Map id -> { effet, risque } (blindabilite.js : risque d'être contré par les adversaires à venir)
+ * -> [{ id, score, base, raisons: [{ type: "contre" | "avec" | "confort" | "blind", id, effet, risque? }] }], meilleur d'abord.
  */
-function conseillerDraft({ base, candidats, adversaires = [], allies = [], confort = new Map(), max = NB_PROPOSITIONS }) {
+function conseillerDraft({ base, candidats, adversaires = [], allies = [], confort = new Map(), blind = new Map(), max = NB_PROPOSITIONS }) {
   const propositions = [];
   for (const id of new Set(candidats || [])) {
     const ligne = base && base.get(id);
@@ -115,6 +122,8 @@ function conseillerDraft({ base, candidats, adversaires = [], allies = [], confo
     }
     const bonus = confort.get(id);
     if (Number.isFinite(bonus) && bonus !== 0) raisons.push({ type: "confort", id, effet: bonus });
+    const risque = blind && blind.get(id);
+    if (risque && Number.isFinite(risque.effet) && Number.isFinite(risque.risque)) raisons.push({ type: "blind", id, effet: risque.effet, risque: risque.risque });
     const score = basePrudente(ligne) + raisons.reduce((somme, r) => somme + r.effet, 0);
     raisons.sort((a, b) => Math.abs(b.effet) - Math.abs(a.effet));
     propositions.push({ id, score, base: ligne.tauxVictoire, raisons: raisons.filter((r) => Math.abs(r.effet) >= 0.001).slice(0, NB_RAISONS) });
@@ -137,6 +146,7 @@ function conseillerDraft({ base, candidats, adversaires = [], allies = [], confo
 function creerConseillerDraft({ actif, lecteur, alias, jouables, parties = /** @type {Rappel} */ (() => []), envoyer, journal = /** @type {Rappel} */ (() => {}) }) {
   let derniereCle = null;
   let generation = 0;
+  const file = creerFile(); // pages des candidats : 3 à la fois pour tout le conseiller, même si la draft change vite
 
   function effacer() {
     if (derniereCle === null) return;
@@ -159,8 +169,12 @@ function creerConseillerDraft({ actif, lecteur, alias, jouables, parties = /** @
       return;
     }
     envoyer({ etat: "calcul", role, propositions: [], message: null });
-    return calculer({ role, allies, adversaires, indisponibles: new Set(indisponibles) }).then(
-      (resultat) => numero === generation && envoyer({ etat: "pret", role, ...resultat }),
+    const actuel = () => numero === generation;
+    return calculer({ role, allies, adversaires, indisponibles: new Set(indisponibles) }, {
+      actuel,
+      etape: (resultat) => actuel() && envoyer({ etat: "pret", role, ...resultat }),
+    }).then(
+      () => {},
       (erreur) => {
         journal("Conseiller de draft :", erreur.message);
         if (numero === generation) envoyer({ etat: "erreur", role, propositions: [], message: erreur.message });
@@ -168,7 +182,11 @@ function creerConseillerDraft({ actif, lecteur, alias, jouables, parties = /** @
     );
   }
 
-  async function calculer({ role, allies, adversaires, indisponibles }) {
+  /**
+   * Premier temps : base, matchups, synergies, confort -> etape(résultat). Deuxième temps (si des adversaires n'ont
+   * pas encore choisi) : risque d'être contré -> etape(résultat complet). Une erreur du deuxième temps garde le premier.
+   */
+  async function calculer({ role, allies, adversaires, indisponibles }, { actuel, etape }) {
     const [tierlist, noms, possibles] = await Promise.all([lecteur.tierlist(role), alias(), jouables()]);
     const manquants = [];
     const lire = async (id, demander) => {
@@ -188,14 +206,56 @@ function creerConseillerDraft({ actif, lecteur, alias, jouables, parties = /** @
       ),
     ]);
     const candidats = [...tierlist.lignes.keys()].filter((id) => !indisponibles.has(id) && (!possibles || possibles.has(id)));
-    const propositions = conseillerDraft({
+    const entrees = {
       base: tierlist.lignes,
       candidats,
       adversaires: tablesAdversaires.filter(Boolean),
       allies: tablesAllies.filter(Boolean),
       confort: confortParChampion(parties()),
+    };
+    const tous = conseillerDraft({ ...entrees, max: Infinity });
+    const resultat = (propositions, blind) => ({
+      propositions,
+      manquants,
+      patch: tierlist.patch,
+      blind,
+      message: propositions.length ? null : "Aucun de tes champions n'a assez de parties à ce poste.",
     });
-    return { propositions, manquants, patch: tierlist.patch, message: propositions.length ? null : "Aucun de tes champions n'a assez de parties à ce poste." };
+
+    // Deuxième temps : rôles adverses encore à venir (voie habituelle des adversaires verrouillés : même page que
+    // leurs matchups, déjà lue), puis la page des candidats qui peuvent encore entrer dans le top 5.
+    const lireCandidat = typeof lecteur.matchupsCandidat === "function";
+    const roleDe = async (id) => {
+      const nom = noms.get(id);
+      if (!nom || typeof lecteur.roleHabituel !== "function") return null;
+      return lecteur.roleHabituel({ alias: nom }).catch(() => null);
+    };
+    // 5 adversaires verrouillés : plus aucun rôle à venir (rolesRestants rend alors []), pas de deuxième temps.
+    if (!lireCandidat || tous.length === 0 || adversaires.length >= ROLES.length) return etape(resultat(tous.slice(0, NB_PROPOSITIONS), null));
+    etape(resultat(tous.slice(0, NB_PROPOSITIONS), "calcul")); // premier affichage, sans attendre le rôle des adversaires
+    try {
+      const restants = rolesRestants(await Promise.all(adversaires.map(roleDe)));
+      if (!actuel()) return;
+      const ids = candidatsALire(tous, { places: NB_PROPOSITIONS });
+      const lus = await Promise.all(
+        ids.map((id) =>
+          file
+            .executer(async () => {
+              const nom = noms.get(id);
+              if (!nom || !actuel()) return null; // draft changée pendant l'attente : la page n'est pas lue
+              return [id, profilBlind(await lecteur.matchupsCandidat({ alias: nom, role }), restants)];
+            })
+            .catch(() => null)
+        )
+      );
+      if (!actuel()) return;
+      const blind = effetsBlind(new Map(lus.filter((l) => l && l[1])));
+      if (ids.length > 0 && blind.size === 0) journal("Conseiller de draft : risque d'être contré illisible pour", ids.length, "candidats");
+      etape(resultat(conseillerDraft({ ...entrees, blind }), blind.size > 0 ? "pret" : "indisponible"));
+    } catch (erreur) {
+      journal("Conseiller de draft (risque d'être contré) :", erreur.message);
+      etape(resultat(tous.slice(0, NB_PROPOSITIONS), "indisponible"));
+    }
   }
 
   return { surSession, effacer };
