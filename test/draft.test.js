@@ -298,3 +298,125 @@ test("blind : une nouvelle draft pendant le deuxième temps -> l'ancien résulta
   assert.ok(prets.slice(1).every((e) => !e.propositions.some((p) => p.id === 1)), "rien de l'ancienne draft après la nouvelle");
   assert.strictEqual(prets.at(-1).blind, "pret");
 });
+
+// --- Ordre de pick entre alliés : suivi séparé, même file que le conseiller ------------------------------------
+
+function sessionOrdre({ intentions = { 1: 157, 3: 103 }, verrouilles = [] } = {}) {
+  const postes = { 0: "top", 1: "top", 2: "middle", 3: "middle" };
+  return {
+    gameId: 7,
+    localPlayerCellId: 0,
+    myTeam: [0, 1, 2, 3].map((cellId) => ({ cellId, assignedPosition: postes[cellId], championId: 0, championPickIntent: intentions[cellId] || 0 })),
+    theirTeam: [5, 6, 7, 8, 9].map((cellId) => ({ cellId, championId: 0 })),
+    actions: [[pick(1, 0, false)], [pick(3, 0, false)], ...verrouilles.map(([cell, id]) => [pick(cell, id)])],
+    bans: { myTeamBans: [], theirTeamBans: [] },
+  };
+}
+
+function suiviOrdre({ ecarts = { Yasuo: 0.04, Ahri: 0.005 }, retard = 0, actif = true, file } = {}) {
+  const envois = [];
+  const lectures = [];
+  const lecteur = {
+    roleHabituel: async () => null,
+    matchupsCandidat: async ({ alias, role }) => {
+      lectures.push([alias, role]);
+      await new Promise((r) => setTimeout(r, retard));
+      if (!(alias in ecarts)) throw new Error("page changée");
+      return tablesEcart(ecarts[alias]);
+    },
+  };
+  const suivi = D.creerConseilOrdre({
+    actif: () => actif,
+    lecteur,
+    alias: async () => new Map([[157, "Yasuo"], [103, "Ahri"], [238, "Zed"], [99, "Lux"]]),
+    envoyer: (e) => envois.push(e),
+    ...(file ? { file } : {}),
+  });
+  return { suivi, envois, lectures };
+}
+
+test("ordre de pick : Yasuo (exposé) pick avant Ahri (sûre) -> échange proposé, une page par survol, sur son poste", async () => {
+  const o = suiviOrdre();
+  await o.suivi.surSession(sessionOrdre());
+  const fin = o.envois.at(-1);
+  assert.strictEqual(fin.echange.avant.championId, 103);
+  assert.strictEqual(fin.echange.apres.championId, 157);
+  assert.ok(fin.echange.ecart >= 0.1);
+  assert.deepStrictEqual(o.lectures.sort(), [["Ahri", "middle"], ["Yasuo", "top"]]);
+  await o.suivi.surSession(sessionOrdre()); // rien n'a changé : rien de relu, rien de renvoyé
+  assert.strictEqual(o.envois.length, 1);
+  assert.strictEqual(o.lectures.length, 2);
+});
+
+test("ordre de pick : moins de 2 survols, 5 adversaires verrouillés, case décochée -> rien à conseiller, aucune page", async () => {
+  const un = suiviOrdre();
+  await un.suivi.surSession(sessionOrdre({ intentions: { 1: 157 } }));
+  assert.deepStrictEqual(un.envois, [null]);
+  const tous = suiviOrdre();
+  await tous.suivi.surSession(sessionOrdre({ verrouilles: [[5, 238], [6, 99], [7, 64], [8, 1], [9, 2]] }));
+  assert.deepStrictEqual(tous.envois, [null]);
+  const off = suiviOrdre({ actif: false });
+  await off.suivi.surSession(sessionOrdre());
+  assert.deepStrictEqual(off.envois, []);
+  assert.deepStrictEqual([...un.lectures, ...tous.lectures, ...off.lectures], []);
+});
+
+test("ordre de pick : page en échec -> champion exclu, pas d'erreur ; un survol qui change relance seulement l'ordre", async () => {
+  const o = suiviOrdre({ ecarts: { Ahri: 0.005 } }); // la page de Yasuo échoue
+  await o.suivi.surSession(sessionOrdre());
+  assert.strictEqual(o.envois.at(-1), null); // un seul champion comparable
+  await o.suivi.surSession(sessionOrdre({ intentions: { 1: 99, 3: 103 } }));
+  assert.ok(o.lectures.some(([alias]) => alias === "Lux"));
+});
+
+test("ordre de pick : file partagée avec le conseiller (3 lectures à la fois en tout), aucun résultat périmé", async () => {
+  const file = require("../lol/blindabilite.js").creerFile(3);
+  const o = { envois: [] };
+  let enCours = 0;
+  let pic = 0;
+  const compter = (fn) => async (...a) => {
+    enCours += 1;
+    pic = Math.max(pic, enCours);
+    try {
+      return await fn(...a);
+    } finally {
+      enCours -= 1;
+    }
+  };
+  const conseiller = D.creerConseillerDraft({
+    actif: () => true,
+    lecteur: { tierlist: async () => ({ patch: "16.23", lignes: new Map(Array.from({ length: 12 }, (_, i) => [i + 1, { tauxVictoire: 0.53 - i * 0.001, parties: 1e12 }])) }), matchups: async () => new Map(), synergies: async () => new Map(), matchupsCandidat: compter(async () => { await new Promise((r) => setTimeout(r, 15)); return tablesEcart(0.01); }) },
+    alias: async () => new Map(Array.from({ length: 12 }, (_, i) => [i + 1, `C${i + 1}`])),
+    jouables: async () => null,
+    envoyer: () => {},
+    file,
+  });
+  const ordreLecteur = { roleHabituel: async () => null, matchupsCandidat: compter(async ({ alias }) => { await new Promise((r) => setTimeout(r, 15)); return tablesEcart(alias === "Yasuo" ? 0.04 : 0.005); }) };
+  const ordre = D.creerConseilOrdre({ actif: () => true, lecteur: ordreLecteur, alias: async () => new Map([[157, "Yasuo"], [103, "Ahri"], [99, "Lux"]]), envoyer: (e) => o.envois.push(e), file });
+  const premier = ordre.surSession(sessionOrdre());
+  await Promise.all([conseiller.surSession(session()), premier, ordre.surSession(sessionOrdre({ intentions: { 1: 99, 3: 103 } }))]);
+  assert.ok(pic <= 3, `pic ${pic}`);
+  assert.ok(o.envois.every((e) => !e || !e.survols.some((s) => s.championId === 157)), "rien de l'ancien survol (Yasuo) après le changement");
+});
+
+test("ordre de pick : 5 survols (toi compris) -> une page par survol, 5 au plus, chacune sur son poste", async () => {
+  const postes = ["top", "jungle", "middle", "bottom", "utility"];
+  const ids = [157, 103, 238, 99, 64];
+  const noms = ["Yasuo", "Ahri", "Zed", "Lux", "LeeSin"];
+  const lectures = [];
+  const suivi = D.creerConseilOrdre({
+    actif: () => true,
+    lecteur: { roleHabituel: async () => null, matchupsCandidat: async ({ alias, role }) => { lectures.push([alias, role]); return tablesEcart(alias === "Yasuo" ? 0.04 : 0.005); } },
+    alias: async () => new Map(ids.map((id, i) => [id, noms[i]])),
+    envoyer: () => {},
+  });
+  await suivi.surSession({
+    gameId: 8,
+    localPlayerCellId: 0,
+    myTeam: postes.map((assignedPosition, cellId) => ({ cellId, assignedPosition, championId: 0, championPickIntent: ids[cellId] })),
+    theirTeam: [5, 6, 7, 8, 9].map((cellId) => ({ cellId, championId: 0 })),
+    actions: [0, 1, 2, 3, 4].map((cell) => [pick(cell, 0, false)]),
+    bans: { myTeamBans: [], theirTeamBans: [] },
+  });
+  assert.deepStrictEqual(lectures.sort(), noms.map((n, i) => [n, postes[i]]).sort());
+});

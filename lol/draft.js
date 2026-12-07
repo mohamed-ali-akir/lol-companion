@@ -23,6 +23,7 @@
  */
 const { monRole, championsIndisponibles, ROLES } = require("./selection.js");
 const { rolesRestants, profilBlind, effetsBlind, candidatsALire, creerFile } = require("./blindabilite.js");
+const { survolsAllies, conseilOrdre, cleRisque } = require("./ordre-pick.js");
 
 const PARTIES_MIN_BASE = 1000; // un champion rarement joué à ce poste n'est pas proposé (taux trop incertain)
 const ATTENUATION = 1000; // effet × n / (n + 1000) : 1 000 parties -> moitié de l'effet
@@ -143,10 +144,18 @@ function conseillerDraft({ base, candidats, adversaires = [], allies = [], confo
  *  parties()               : tes parties enregistrées (pour le confort)
  *  envoyer(etat | null)    : { etat: "calcul" | "pret" | "erreur" | "indisponible", role, propositions, message }
  */
-function creerConseillerDraft({ actif, lecteur, alias, jouables, parties = /** @type {Rappel} */ (() => []), envoyer, journal = /** @type {Rappel} */ (() => {}) }) {
+function creerConseillerDraft({
+  actif,
+  lecteur,
+  alias,
+  jouables,
+  parties = /** @type {Rappel} */ (() => []),
+  envoyer,
+  journal = /** @type {Rappel} */ (() => {}),
+  file = creerFile(), // partagée avec le conseil d'ordre de pick (main.js) : 3 lectures à la fois en tout
+}) {
   let derniereCle = null;
   let generation = 0;
-  const file = creerFile(); // pages des candidats : 3 à la fois pour tout le conseiller, même si la draft change vite
 
   function effacer() {
     if (derniereCle === null) return;
@@ -261,6 +270,76 @@ function creerConseillerDraft({ actif, lecteur, alias, jouables, parties = /** @
   return { surSession, effacer };
 }
 
+// --- Ordre de pick entre alliés (ordre-pick.js, 07/12/2026) ---------------------------------------------------
+
+/**
+ * Suivi séparé du conseiller : les survols changent souvent, et un survol qui change ne doit pas relancer tout le
+ * conseiller. Pour chaque champion survolé par ton équipe (toi compris, 5 pages au plus), risque d'être contré par
+ * les adversaires à venir (même page Lolalytics que la blindabilité, même cache, même file), puis conseilOrdre.
+ *  envoyer(etat | null) : { survols: [{ championId, role, rang, moi, risque }], echange, bon } ou null (rien à dire).
+ */
+function creerConseilOrdre({ actif, lecteur, alias, envoyer, journal = /** @type {Rappel} */ (() => {}), file = creerFile() }) {
+  let derniereCle = null;
+  let generation = 0;
+
+  function effacer() {
+    if (derniereCle === null) return;
+    derniereCle = null;
+    generation += 1;
+    envoyer(null);
+  }
+
+  function surSession(session) {
+    if (!session || !actif()) return effacer();
+    const survols = survolsAllies(session);
+    const { adversaires } = picksVerrouilles(session);
+    const cle = JSON.stringify([session.gameId, survols.map((s) => [s.cellId, s.championId, s.role, s.rang]), adversaires]);
+    if (cle === derniereCle) return;
+    derniereCle = cle;
+    const numero = ++generation;
+    const actuel = () => numero === generation;
+    // Moins de 2 survols, ou plus aucun adversaire à venir : l'ordre ne change rien au risque.
+    if (survols.length < 2 || adversaires.length >= ROLES.length || typeof lecteur.matchupsCandidat !== "function") {
+      envoyer(null);
+      return;
+    }
+    return calculer(survols, adversaires, actuel).then(
+      (conseil) => actuel() && envoyer(conseil),
+      (erreur) => {
+        journal("Ordre de pick :", erreur.message);
+        if (actuel()) envoyer(null);
+      }
+    );
+  }
+
+  async function calculer(survols, adversaires, actuel) {
+    const noms = await alias();
+    const roleDe = async (id) => {
+      const nom = noms.get(id);
+      if (!nom || typeof lecteur.roleHabituel !== "function") return null;
+      return lecteur.roleHabituel({ alias: nom }).catch(() => null);
+    };
+    const restants = rolesRestants(await Promise.all(adversaires.map(roleDe)));
+    if (!actuel() || restants.length === 0) return null;
+    const risques = new Map();
+    await Promise.all(
+      survols.map((s) =>
+        file
+          .executer(async () => {
+            const nom = noms.get(s.championId);
+            if (!nom || !actuel()) return;
+            const profil = profilBlind(await lecteur.matchupsCandidat({ alias: nom, role: s.role }), restants);
+            if (profil) risques.set(cleRisque(s.championId, s.role), profil.risque);
+          })
+          .catch(() => journal("Ordre de pick : risque illisible pour le champion", s.championId))
+      )
+    );
+    return conseilOrdre(survols, risques);
+  }
+
+  return { surSession, effacer };
+}
+
 module.exports = {
   PARTIES_MIN_BASE,
   ATTENUATION,
@@ -270,4 +349,5 @@ module.exports = {
   confortParChampion,
   conseillerDraft,
   creerConseillerDraft,
+  creerConseilOrdre,
 };

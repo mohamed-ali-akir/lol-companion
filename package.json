@@ -58,6 +58,7 @@
       "lol/familles.js",
       "lol/lcu.js",
       "lol/maitrise.js",
+      "lol/ordre-pick.js",
       "lol/parties.js",
       "lol/progression.js",
       "lol/runes.js",

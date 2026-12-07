@@ -240,6 +240,30 @@ function afficherConseilDraft(conseil) {
   bloc.replaceChildren(...elements);
 }
 
+/**
+ * Ordre de pick entre alliés (draft.js, ordre-pick.js) : qui devrait verrouiller d'abord, d'après le risque d'être
+ * contré des champions survolés. null : rien à conseiller (moins de 2 survols, ou tous les adversaires ont choisi).
+ */
+function afficherOrdreDraft(ordre) {
+  const bloc = $("ordreDraftResultat");
+  if (!ordre || !Array.isArray(ordre.survols) || ordre.survols.length < 2) {
+    bloc.hidden = true;
+    bloc.replaceChildren();
+    return;
+  }
+  bloc.hidden = false;
+  const titre = document.createElement("p");
+  titre.className = "conseil-titre";
+  titre.textContent = "Ordre de pick de ton équipe";
+  const qui = (s) => `${s.nom}${s.moi ? " (toi)" : ""} (${libelleRole(s.role)}, ${Math.round(s.risque * 100)} % de risque)`;
+  const conseil = document.createElement("p");
+  conseil.textContent = ordre.echange
+    ? `${qui(ordre.echange.avant)} devrait verrouiller avant ${qui(ordre.echange.apres)} : proposez un échange de pick.`
+    : "Ordre déjà bon : les champions les plus sûrs choisissent en premier.";
+  conseil.title = "Risque d'être contré par les adversaires qui n'ont pas encore choisi (le plus sûr doit verrouiller tôt)";
+  bloc.replaceChildren(titre, conseil);
+}
+
 /** Charge les noms des champions (client lancé) puis redessine les listes. */
 async function chargerChampionsSelection() {
   const reponse = await window.appli.lireChampionsSelection();
@@ -262,6 +286,8 @@ function brancherSelection() {
   window.appli.surSelection(surEvenementSelection);
   window.appli.lireConseilDraft().then(afficherConseilDraft);
   window.appli.surConseilDraft(afficherConseilDraft);
+  window.appli.lireOrdreDraft().then(afficherOrdreDraft);
+  window.appli.surOrdreDraft(afficherOrdreDraft);
   for (const id of ["conseilDraft", "pickAuto", "banAuto", "delaiPick", "delaiBan"]) $(id).addEventListener("change", enregistrerSelection);
   // Entrée dans un champ de recherche : valide le champ (événement "change"), sans envoyer le formulaire.
   $("formSelection").addEventListener("submit", (e) => e.preventDefault());

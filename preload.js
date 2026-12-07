@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld("appli", {
   enregistrerSelection: (reglages) => ipcRenderer.invoke("selection:enregistrer", reglages),
   lireChampionsSelection: () => ipcRenderer.invoke("selection:champions"),
   lireConseilDraft: () => ipcRenderer.invoke("draft:lire"),
+  lireOrdreDraft: () => ipcRenderer.invoke("draft:ordre:lire"),
   lireChallenge: () => ipcRenderer.invoke("challenge:lire"),
   enregistrerChallenge: (reglages) => ipcRenderer.invoke("challenge:enregistrer", reglages),
   lireBuild: () => ipcRenderer.invoke("build:lire"),
@@ -57,6 +58,8 @@ contextBridge.exposeInMainWorld("appli", {
   surSelection: (rappel) => { ipcRenderer.on("selection:evenement", (_evenement, info) => rappel(info)); },
   // Conseiller de draft : { etat, role, propositions, message } ou null (sélection finie).
   surConseilDraft: (rappel) => { ipcRenderer.on("draft:conseil", (_evenement, conseil) => rappel(conseil)); },
+  // Ordre de pick entre alliés : { survols, echange, bon } ou null (rien à conseiller). Champions et postes seulement.
+  surOrdreDraft: (rappel) => { ipcRenderer.on("draft:ordre", (_evenement, ordre) => rappel(ordre)); },
   // Mise à jour de l'appli : { etape, version, nouvelle, pourcentage, message } (mise-a-jour.js).
   surMaj: (rappel) => { ipcRenderer.on("maj:etat", (_evenement, etat) => rappel(etat)); },
   surBuild: (rappel) => { ipcRenderer.on("build:evenement", (_evenement, info) => rappel(info)); },

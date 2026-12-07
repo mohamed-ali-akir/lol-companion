@@ -147,6 +147,7 @@ function brancherMessages(ipcMain, services) {
     return { ok: true, champions };
   });
   repondre("draft:lire", () => s.dernierConseil()); // si la page s'ouvre pendant une sélection
+  repondre("draft:ordre:lire", () => s.dernierOrdre()); // ordre de pick entre alliés, idem
   // Challenge Arena (onglet Challenge) : progression recalculée depuis parties.json, et sa case de pick automatique.
   repondre("challenge:lire", () => s.lireChallenge());
   repondre("challenge:enregistrer", (reglages) => essayer(() => ({ reglages: s.stockage().enregistrerReglagesChallenge(reglages) })));
