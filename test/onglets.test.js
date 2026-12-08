@@ -265,3 +265,18 @@ test("sélection : raison « risque d'être contré » en texte (jamais en HTML)
   executer(c, `afficherConseilDraft(${JSON.stringify({ ...conseil, blind: "pret" })})`);
   assert.doesNotMatch(JSON.stringify(bloc.enfants.map((e) => e.textContent)), /Calcul du risque/);
 });
+
+test("sélection : ordre de pick (échange proposé, ordre bon, masqué) en texte, jamais en HTML", () => {
+  const c = charger(["onglets/onglets.js", "onglets/selection.js"]);
+  const yasuo = { championId: 157, nom: "<b>Yasuo</b>", role: "top", rang: 0, moi: false, risque: 0.41 };
+  const ahri = { championId: 103, nom: "Ahri", role: "middle", rang: 1, moi: true, risque: 0.14 };
+  executer(c, `afficherOrdreDraft(${JSON.stringify({ survols: [yasuo, ahri], echange: { avant: ahri, apres: yasuo, ecart: 0.27 }, bon: false })})`);
+  const bloc = c.elements.get("ordreDraftResultat");
+  assert.strictEqual(bloc.hidden, false);
+  const texte = bloc.enfants.map((e) => e.textContent).join(" | ");
+  assert.match(texte, /Ahri \(toi\) \(.+, 14 % de risque\) devrait verrouiller avant <b>Yasuo<\/b> \(.+, 41 % de risque\) : proposez un échange de pick/);
+  executer(c, `afficherOrdreDraft(${JSON.stringify({ survols: [ahri, yasuo], echange: null, bon: true })})`);
+  assert.match(bloc.enfants.map((e) => e.textContent).join(" "), /Ordre déjà bon/);
+  executer(c, "afficherOrdreDraft(null)");
+  assert.strictEqual(bloc.hidden, true);
+});

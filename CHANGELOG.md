@@ -10,6 +10,12 @@ le [README](README.md) et dans l'historique Git.
   plus : « +1,2 sûr en premier pick (8 % de risque) ». Les propositions s'affichent tout de suite, puis se mettent à
   jour une à trois secondes plus tard. Idée tirée des vidéos de MachineLoLing sur la « blindabilité ».
 
+## Ordre de pick (07/12/2026, prochaine version)
+- **Conseiller de draft · ordre de pick** : avec les champions que ton équipe survole, l'appli dit qui devrait
+  verrouiller d'abord (le champion le plus sûr, pas forcément le jungler ou le bot) et propose un échange de pick
+  quand un champion facile à contrer passe avant un champion sûr : « Ahri (Milieu, 14 % de risque) devrait verrouiller
+  avant Yasuo (Haut, 27 %) ». Aucun pseudo n'est lu ni affiché ; l'appli ne fait que proposer.
+
 ## 1.5.3 (31/10/2026)
 - **Deadlock · nouvel onglet « En partie »** : les objets à acheter contre l'équipe adverse (résistance à l'esprit ou
   aux balles, anti-soin, contre les tanks, contre les contrôles), choisis parmi ceux que ton héros achète le plus, avec

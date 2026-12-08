@@ -29,7 +29,8 @@ const { creerLecteurOpgg } = require("./sites/opgg.js");
 const { creerStatsBuild } = require("./lol/stats-build.js");
 const { creerLecteurLolalytics } = require("./sites/lolalytics.js");
 const { creerHistoriqueParties } = require("./lol/parties.js");
-const { creerConseillerDraft } = require("./lol/draft.js");
+const { creerConseillerDraft, creerConseilOrdre } = require("./lol/draft.js");
+const { creerFile } = require("./lol/blindabilite.js");
 const { creerChallenge } = require("./lol/challenge.js"); // onglet Challenge : top 3 en Arena avec tous les champions
 const { recupererMaitrise, creerSuiviMaitrise, mettreAJourSuivi, moyennesParChampion } = require("./lol/maitrise.js");
 const { surProbleme } = require("./appli/fichiers.js"); // écriture sûre des fichiers de données
@@ -75,6 +76,12 @@ let acceptation = null;
 let selectionAuto = null; // pick et ban automatiques (selection.js)
 let conseillerDraft = null; // meilleurs champions pour la draft en cours (draft.js), désactivé par défaut
 let dernierConseil = null; // dernier conseil envoyé (pour la page qui s'ouvre en pleine sélection)
+let conseilOrdre = null; // ordre de pick entre alliés (draft.js, ordre-pick.js), avec la case du conseiller
+let dernierOrdre = null; // dernier conseil d'ordre envoyé
+// Numéros d'envoi : `envoyer` attend les noms des champions ; un envoi plus récent (null compris) ne doit jamais être
+// écrasé par un plus ancien qui finit après lui.
+let envoiConseil = 0;
+let envoiOrdre = 0;
 let buildAuto = null; // build automatique : stats OP.GG, runes, set d'objets (build.js)
 let deadlock = null; // mode Deadlock (deadlock.js), créé quand l'appli est prête
 // Lecteurs des sites du build (liste complète des connexions à Internet : docs/securite.md).
@@ -157,6 +164,7 @@ function brancherMessagesAppli() {
     souris: (dessus) => enJeu.souris(dessus),
     clicSort: (id) => enJeu.clicSort(id),
     dernierConseil: () => dernierConseil,
+    dernierOrdre: () => dernierOrdre,
     clientConnecte: () => clientConnecte,
     etatAppli: () => etatAppli,
     majAppli: () => majAppli.suivi(),
@@ -411,8 +419,11 @@ function demarrerSelection() {
       envoyerALaPage("selection:evenement", { ...info, nom: noms.get(info.championId) || null });
     },
   });
+  // Pages Lolalytics des candidats et des survols : une seule file, 3 lectures à la fois pour les deux conseils.
+  const fileLolalytics = creerFile();
   // Conseiller de draft (lecture seule) : stats Lolalytics de la draft visible + tes parties enregistrées.
   conseillerDraft = creerConseillerDraft({
+    file: fileLolalytics,
     actif: () => stockage.reglagesSelection().conseilActif,
     lecteur: lecteurLolalytics,
     alias: obtenirAliasChampions,
@@ -425,7 +436,9 @@ function demarrerSelection() {
       return compte ? historiqueParties.partiesDu(riotIdDe(compte)) : [];
     },
     envoyer: async (conseil) => {
+      const numero = ++envoiConseil;
       const noms = conseil ? await obtenirNomsChampions() : new Map();
+      if (numero !== envoiConseil) return;
       const nom = (id) => noms.get(id) || `Champion n° ${id}`;
       dernierConseil = conseil && {
         ...conseil,
@@ -433,6 +446,26 @@ function demarrerSelection() {
         manquants: (conseil.manquants || []).map(nom),
       };
       envoyerALaPage("draft:conseil", dernierConseil);
+    },
+    journal: noter,
+  });
+  // Ordre de pick entre alliés (lecture seule) : champions survolés par ton équipe, jamais de pseudo.
+  conseilOrdre = creerConseilOrdre({
+    actif: () => stockage.reglagesSelection().conseilActif,
+    lecteur: lecteurLolalytics,
+    alias: obtenirAliasChampions,
+    file: fileLolalytics,
+    envoyer: async (ordre) => {
+      const numero = ++envoiOrdre;
+      const noms = ordre ? await obtenirNomsChampions() : new Map();
+      if (numero !== envoiOrdre) return;
+      const nommer = (s) => ({ championId: s.championId, nom: noms.get(s.championId) || `Champion n° ${s.championId}`, role: s.role, rang: s.rang, moi: s.moi, risque: s.risque });
+      dernierOrdre = ordre && {
+        survols: ordre.survols.map(nommer),
+        echange: ordre.echange && { avant: nommer(ordre.echange.avant), apres: nommer(ordre.echange.apres), ecart: ordre.echange.ecart },
+        bon: ordre.bon,
+      };
+      envoyerALaPage("draft:ordre", dernierOrdre);
     },
     journal: noter,
   });
@@ -540,6 +573,7 @@ function surSelection(session) {
     .catch((erreur) => signalerErreur("pick et ban automatiques", erreur)); // la file continue après une erreur
   proteger("build automatique", () => buildAuto.surSession(session));
   proteger("conseiller de draft", () => conseillerDraft.surSession(session));
+  proteger("ordre de pick", () => conseilOrdre.surSession(session));
   proteger("augments en jeu", () => {
     const moi = session && monChampion(session);
     if (moi) championPartie = moi.championId; // pour les stats d'augments de TON champion
