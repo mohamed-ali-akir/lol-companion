@@ -24,7 +24,7 @@
     "node": ">=24"
   },
   "devDependencies": {
-    "@types/node": "24.19.4",
+    "@types/node": "26.6.11",
     "@types/ws": "8.18.2",
     "electron": "44.11.6",
     "electron-builder": "26.18.1",
