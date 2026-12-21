@@ -24,11 +24,11 @@
     "node": ">=24"
   },
   "devDependencies": {
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@types/ws": "8.18.2",
     "electron": "44.11.6",
     "electron-builder": "26.18.1",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "build": {
     "appId": "com.lolcalculator.app",
@@ -128,7 +128,7 @@
   },
   "dependencies": {
     "electron-updater": "6.8.12",
-    "ws": "8.23.1"
+    "ws": "8.23.3"
   },
   "overrides": {
     "http-cache-semantics": "4.3.0",
